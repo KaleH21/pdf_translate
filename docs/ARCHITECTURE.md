@@ -4,9 +4,11 @@ This document records the initial design. See [the project brief](../system.md) 
 
 ## Applications and data flow
 
-The local Next.js application uploads PDFs and reads job and document state from FastAPI under `/api/v1`. Server-sent events provide persisted job progress. The API stores metadata, jobs, segments, and quality findings in SQLite. Large source and export files live under a managed filesystem root and use generated storage identifiers.
+The local Next.js application uploads PDFs and reads job and document state from FastAPI under `/api/v1`. Server-sent events provide persisted job progress. The MVP stores metadata, jobs, segments, and failure reasons in SQLite. Large source and export files live under a managed filesystem root and use generated storage identifiers.
 
-A separate CPU worker claims jobs in short SQLite transactions. It extracts structured pages and uses OCR only when needed. The worker normalizes and segments text, protects formulas and code, checks translation memory, runs local translation in bounded batches, restores protected spans, and validates results. Checkpoints allow processing to resume after interruptions. Exporters consume structured document records and produce reflowed PDF first.
+A separate CPU worker claims jobs in short SQLite transactions. It extracts structured pages, protects identifiable technical content, runs local translation in bounded batches, and validates results. Checkpoints allow processing to resume after interruptions. Exporters consume structured document records and produce reflowed PDF first. Translation memory and selective OCR are introduced in later phases.
+
+Use the [MVP requirements](MVP_REQUIREMENTS.md) for release scope, the [API contract](MVP_API_CONTRACT.md) for HTTP and job behavior, and the [database design](DATABASE_SCHEMA.md) for storage relationships and transaction boundaries. The [model evaluation plan](MODEL_EVALUATION.md) and [MVP acceptance scenarios](MVP_ACCEPTANCE.md) define the implementation evidence expected by phase.
 
 ## Initial decisions and open validation
 

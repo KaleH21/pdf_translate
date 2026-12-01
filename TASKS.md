@@ -5,21 +5,25 @@ Select the highest-priority unblocked task within the current request. Use TODO,
 ## Phase 0 — Project foundation
 
 - [x] **P0-01 — Initialize the workspace** (DONE, P0, dependencies: none). Inspect existing inputs and establish Git, agent guidance, architecture notes, and a handoff. Acceptance: Git resolves the workspace root, governance files and links are verified, and remaining work is tracked.
-- [ ] **P0-02 — Scaffold the web and API applications** (TODO, P0, dependencies: P0-01). Create the pnpm workspace, Next.js app, and Python project with linting, tests, and compatible lockfiles. Acceptance: local web and API processes start, the web build and baseline checks pass, and the versioned health route has a smoke test.
-- [ ] **P0-03 — Establish storage, migrations, and developer setup** (TODO, P0, dependencies: P0-02). Add the SQLite baseline, Alembic, local data paths, setup scripts, and CI. Acceptance: migrations apply to a fresh database, CI runs without model downloads, and Windows and Linux startup steps are documented with verified platforms identified.
+- [ ] **P0-02 — Scaffold the web and API applications** (TODO, P0, dependencies: P0-01). Create the pnpm workspace, Next.js app, and Python project with linting, tests, and compatible lockfiles. Acceptance: local web and API processes start, the web build and baseline checks pass, and the [versioned health route](docs/MVP_API_CONTRACT.md#http-resources) has a smoke test.
+- [ ] **P0-03 — Establish storage, migrations, and developer setup** (TODO, P0, dependencies: P0-02). Add the [SQLite and storage baseline](docs/DATABASE_SCHEMA.md#migration-scope), Alembic, local data paths, setup scripts, and CI. Acceptance: migrations apply to a fresh database, CI runs without model downloads, and Windows and Linux startup steps are documented with verified platforms identified.
 
 ## Phase 1 — Translation proof of concept
 
-- [ ] **P1-01 — Select and validate the translation model** (TODO, P0, dependencies: P0-03). Verify availability, revision, license, tokenizer, and CPU compatibility of EN–VI candidates. Acceptance: an ADR and manifest record the chosen model and licensing evidence, with reproducible setup and a real offline inference smoke test.
-- [ ] **P1-02 — Add the translation provider and baseline** (TODO, P0, dependencies: P1-01). Implement token-aware segmentation, CPU batched inference, and a reference evaluation. Acceptance: automated tests cover token limits and missing assets, and recorded runs report translation quality, throughput, and peak RAM.
+- [ ] **P1-01 — Select and validate the translation model** (TODO, P0, dependencies: P0-03). Verify availability, revision, license, tokenizer, and CPU compatibility of EN–VI candidates using the [model evaluation gates](docs/MODEL_EVALUATION.md#candidate-gates). Acceptance: an ADR and manifest record the chosen model and licensing evidence, with reproducible setup and a real offline inference smoke test.
+- [ ] **P1-02 — Add the translation provider and baseline** (TODO, P0, dependencies: P1-01). Implement token-aware segmentation, CPU batched inference, and a reference evaluation. Acceptance: automated tests cover token limits and missing assets, and recorded runs report translation quality, throughput, and peak RAM using the [evaluation plan](docs/MODEL_EVALUATION.md#measurement-and-acceptance-evidence).
 
 ## Phase 2 — PDF translation MVP
 
-- [ ] **P2-01 — Translate native PDFs end to end** (TODO, P0, dependencies: P1-02). Add validated upload, structured extraction, persistent jobs and SSE, source and translated previews, and reflowed export. Acceptance: a synthetic PDF translates offline, progress reflects persisted work, and the export renders Vietnamese text.
+- [ ] **P2-01 — Translate native PDFs end to end** (TODO, P0, dependencies: P1-02). Deliver the [MVP requirements](docs/MVP_REQUIREMENTS.md) using the [API and SSE contract](docs/MVP_API_CONTRACT.md). Acceptance: the subtasks below are complete and the [MVP acceptance scenarios](docs/MVP_ACCEPTANCE.md#acceptance-scenarios) have recorded passing evidence.
+  - [ ] **P2-01A — Validate and store native PDF uploads** (TODO, P0, dependencies: P1-02). Add local model status, validated upload, document metadata and source preview API. Verify valid upload, rejected files, and safe storage in AC-01, AC-02, and AC-10.
+  - [ ] **P2-01B — Process translation jobs and report progress** (TODO, P0, dependencies: P2-01A). Add structured extraction, technical-content preservation for the MVP fixtures, persistent jobs, checkpoints, and SSE. Verify the job and worker behavior in AC-01 and AC-03 through AC-06, plus the parser bound in AC-10.
+  - [ ] **P2-01C — Deliver the dashboard and document workspace** (TODO, P0, dependencies: P2-01B). Add upload, progress, and source/translated previews. Verify the browser behavior in AC-01, AC-03, and AC-04, including incomplete output under AC-06.
+  - [ ] **P2-01D — Export, delete, and verify offline** (TODO, P0, dependencies: P2-01C). Add reflowed Vietnamese PDF generation, download, and document deletion. Verify AC-07 through AC-10 and record the full acceptance run.
 
 ## Phase 3 — Technical translation
 
-- [ ] **P3-01 — Preserve technical content and terminology** (TODO, P1, dependencies: P2-01). Add glossary, domain selection, translation memory, protected content, quality checks, and manual edits. Acceptance: fixtures cover protected spans, reuse rules, terminology, and stable edit alignment.
+- [ ] **P3-01 — Preserve technical content and terminology** (TODO, P1, dependencies: P2-01). Expand the MVP's technical-content protection and add glossary, domain selection, translation memory, broader quality checks, and manual edits. Acceptance: fixtures cover protected spans, reuse rules, terminology, and stable edit alignment.
 
 ## Phase 4 — Advanced document processing
 
