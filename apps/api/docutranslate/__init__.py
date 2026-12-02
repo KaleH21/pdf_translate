@@ -1,0 +1,1 @@
+"""DocuTranslate local API."""

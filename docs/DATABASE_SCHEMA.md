@@ -4,7 +4,7 @@ This design follows the [SQLite ADR](adr/003-sqlite.md) and the [queue ADR](adr/
 
 ## Migration scope
 
-- P0-03 establishes the local storage roots, SQLite connection settings, and Alembic baseline. Verify migrations on a fresh database and enable foreign-key enforcement on every connection. Use WAL for the local database shared by API and worker.
+- P0-03 establishes the local storage roots, SQLite connection settings, and Alembic baseline `0001_baseline`. This revision records migration history with the `alembic_version` table. The shared SQLite engine applies WAL, foreign-key enforcement, and a five-second busy timeout to each connection. See [local development](DEVELOPMENT.md#configuration-and-storage) for the default and configurable paths.
 - P1 records model identity in the shipped manifest. Persist the selected model identity and revision on each job when the job table is introduced in P2.
 - P2 adds business tables in feature order. Later migrations add `translation_memory`, `glossaries`, `glossary_terms`, richer `quality_issues`, `model_registry`, and `application_settings` as their features need them. [Long-term data requirements](../system.md#15-database-design)
 

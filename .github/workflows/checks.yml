@@ -1,0 +1,56 @@
+name: Foundation checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.12'
+      - run: python scripts/setup.py
+      - name: Lint API code
+        working-directory: apps/api
+        run: uv run --locked --no-sync ruff check .
+      - name: Test the API and migrations
+        working-directory: apps/api
+        run: uv run --locked --no-sync pytest
+      - name: Lint the web app
+        working-directory: apps/web
+        run: pnpm lint
+      - name: Type-check the web app
+        working-directory: apps/web
+        run: pnpm typecheck
+      - name: Test the web app
+        working-directory: apps/web
+        run: pnpm test
+      - name: Build the web app
+        working-directory: apps/web
+        run: pnpm build
+      - name: Install Chromium on Windows
+        if: runner.os == 'Windows'
+        working-directory: apps/web
+        run: pnpm exec playwright install --only-shell chromium
+      - name: Install Chromium on Linux
+        if: runner.os == 'Linux'
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Verify production startup
+        working-directory: apps/web
+        run: pnpm test:e2e
