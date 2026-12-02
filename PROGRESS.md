@@ -7,8 +7,8 @@
 - Verified on Windows using Node.js 24.1.0, pnpm 10.15.0, Python 3.12.1, and uv 0.13.12. Web lint, typecheck, 5 Vitest tests, production build, and 1 Playwright test passed. Playwright used the installed Chrome channel. The development web and API processes also responded on loopback.
 - API Ruff and 2 Pytest tests passed. Tests cover the versioned health response, a fresh migration with repeat upgrade, and SQLite settings on separate connections. The setup script also completed using cached dependencies, and the default database reported `0001_baseline` and WAL.
 - Verified on Debian 12 in a Docker container with external networking disabled during application setup and tests. Node.js 24.23.0, pnpm 10.15.0, Python 3.12.16, and uv 0.13.12 used pre-installed dependency and browser caches. Locked setup and migration, Ruff, 2 Pytest tests, web lint and typecheck, 5 Vitest tests, production build, and 1 Playwright test with Chromium Headless Shell passed. The development API and web app also responded on loopback. This run used no translation models.
-- Reviewed new files, lockfile formats, and local documentation links. `git diff --check` passed. The [Windows/Linux CI workflow](.github/workflows/checks.yml) passed [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12). The public GitHub repository has no published workflow yet. P0-03 remains open pending a hosted CI run.
-- Next task after P0-03: P1-01, select and validate the offline translation model. PDF processing, translation, and export are later work.
+- Reviewed new files, lockfile formats, and local documentation links. `git diff --check` passed. The [Windows/Linux CI workflow](.github/workflows/checks.yml) passed [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12).
+- P0-03 is complete. Commit `5abcb8c` on `phase-0-foundation` passed the [hosted GitHub Actions run](https://github.com/KaleH21/pdf_translate/actions/runs/46899746646) on `windows-latest` and `ubuntu-latest` without model downloads.
 
 ## Pre-implementation specifications
 
