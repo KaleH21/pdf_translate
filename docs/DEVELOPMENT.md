@@ -60,3 +60,22 @@ From `apps/api`, run `uv run --locked --no-sync ruff check .` and `uv run --lock
 From `apps/web`, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`. Use `pnpm.cmd` on Windows if PowerShell blocks the pnpm script shim. After the build and API dependency setup, run `pnpm test:e2e`. The suite starts the production web app and API on loopback ports 3100 and 8100.
 
 Playwright needs a browser installed in advance. Run `pnpm exec playwright install --only-shell chromium` on Windows or `pnpm exec playwright install --with-deps --only-shell chromium` on Linux. Browser setup is an explicit download. To use an existing Chromium-based browser, set `PLAYWRIGHT_CHROMIUM_CHANNEL` to `chrome` or `msedge` before running the suite. [Foundation checks](../.github/workflows/checks.yml) target Windows and Linux without translation models.
+
+## Prepare and verify the local translation model
+
+Run these commands from the repository root after dependency setup. This explicit step downloads the pinned Helsinki-NLP checkpoint, verifies its SHA-256 hashes, and converts it to CTranslate2 INT8. It needs roughly 300 MB for the source checkpoint plus space for its converted form and the separate CPU conversion environment.
+
+```sh
+uv sync --project scripts/model_setup --locked
+uv run --project scripts/model_setup --locked --no-sync python scripts/model_setup/prepare.py
+```
+
+The default output is `data/models/opus-mt-en-vi/`. Set `DOCUTRANSLATE_DATA_DIR` before setup to use another local storage root. A failed download or conversion leaves the runtime directory unpublished. An existing runtime directory must be moved aside before it can be prepared again.
+
+From `apps/api`, run the model benchmark after disconnecting external networking.
+
+```sh
+uv run --offline --locked --no-sync python -m docutranslate.translation.benchmark
+```
+
+Use `--report` to save the metrics and synthetic results beneath the configured local data directory. The [manifest](../resources/model-manifest.json) records the exact revision, required runtime files, and tokenizer configuration. See the [evaluation](MODEL_EVALUATION.md) for what the raw-model tests cover.

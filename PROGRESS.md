@@ -10,6 +10,13 @@
 - Reviewed new files, lockfile formats, and local documentation links. `git diff --check` passed. The [Windows/Linux CI workflow](.github/workflows/checks.yml) passed [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12).
 - P0-03 is complete. Commit `5abcb8c` on `phase-0-foundation` passed the [hosted GitHub Actions run](https://github.com/KaleH21/pdf_translate/actions/runs/46899746646) on `windows-latest` and `ubuntu-latest` without model downloads.
 
+## Phase 1 — Translation proof of concept
+
+- P1-01 is complete. The [model decision](docs/adr/006-model-selection.md) and [manifest](resources/model-manifest.json) record revision, license, source hashes, tokenizer files, and runtime configuration. The [explicit setup](docs/DEVELOPMENT.md#prepare-and-verify-the-local-translation-model) converted verified Hub files to INT8 on Windows with CPU-only preparation dependencies.
+- P1-02 is complete. The API project contains a framework-independent provider with stable source offsets, bounded token batches, explicit errors for unavailable assets or incomplete output, and a synthetic benchmark. Windows produced 20.7–24.4 warmed median segments/s and 248.2–248.5 MiB peak process working set for the twelve-case fixture.
+- Verification: Ruff and 7 Pytest tests passed on Windows and Debian. The full Debian setup, web lint, typecheck, 5 Vitest tests, build, Playwright, and local startup passed. Real CPU inference passed on Windows with offline tooling and a Python socket guard, and on Debian with external networking disabled at the container level. The [reference results](docs/MODEL_EVALUATION.md#phase-1-evidence) include technical literal and semantic errors from raw inference.
+- Next task: P2-01A, validate and store native PDF uploads and expose local model readiness. P2 acceptance still requires technical-content protection and end-to-end PDF evidence.
+
 ## Pre-implementation specifications
 
 - Added [MVP requirements](docs/MVP_REQUIREMENTS.md), the [API and SSE contract](docs/MVP_API_CONTRACT.md), the [logical database design](docs/DATABASE_SCHEMA.md), the [model evaluation plan](docs/MODEL_EVALUATION.md), and [user flows and acceptance scenarios](docs/MVP_ACCEPTANCE.md). Linked the specifications from the architecture and split P2-01 into implementation subtasks.

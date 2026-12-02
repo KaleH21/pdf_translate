@@ -26,9 +26,38 @@ The Vietnamese references are authored for this project. Review other valid phra
 
 For raw-model comparisons, record what happens to protected literals. For the integrated PDF baseline, expected preservation is checked after the protection and restoration pipeline runs. Keep raw-model outputs and integrated pipeline results identifiable in the evaluation record.
 
+The versioned [synthetic fixture](../resources/model-seed.json) adds six cases covering systems, instrumentation, numerical reporting, and materials. All twelve English sentences and Vietnamese references were authored for DocuTranslate.
+
 ## Measurement and acceptance evidence
 
 - Freeze and identify the fixture revision, model revision, OS, CPU, installed RAM, runtime version, tokenizer, compute type, thread count, beam size, and batch settings for each run. Compare candidates using the same inputs and disclose any differing settings.
 - Record model loading time separately from warmed inference. Record elapsed inference time, translated segments per second, CPU utilization, and peak resident memory for the provider process. State the sampling method and whether the measurement includes model loading. Repeat comparable runs and report the observed range or median.
 - Report segment completeness, preserved-literal checks, and human review findings. Check omissions, negation, relationships, and terminology. Report chrF or SacreBLEU with tool/version and settings for an expanded reference set if calculated. A seed run does not establish representative translation quality.
 - P1-01 evidence consists of candidate gate results, the updated ADR and manifest, and a real offline inference record. P1-02 evidence includes deterministic provider tests for missing assets and tokenizer limits, a reference evaluation, and measured throughput and RAM on documented hardware. Record measurements before setting performance targets for long documents.
+
+## Phase 1 evidence
+
+Helsinki-NLP OPUS-MT EN–VI revision `989c9fb9ec63987901022baf0182dcec3e149be6` passed the local CPU compatibility check. The source checkpoint SHA-256 matched the publisher's Hub metadata. Conversion with CPU PyTorch 2.9.1, Transformers 4.57.6, and CTranslate2 4.9.1 produced a 73,683,315-byte INT8 `model.bin` with SHA-256 `1d18bc1c4fa11ac7535cf62e9e4cf2fc437666368e9c2e15263fee0dea101b26`. See the [manifest](../resources/model-manifest.json) and [model selection decision](adr/006-model-selection.md).
+
+Windows baseline used Python 3.12.1, an Intel Core i5-1135G7 with four cores and eight logical processors, and 11.65 GiB RAM reported by Windows. CTranslate2 used INT8, one inference worker, two CPU threads, beam size four, and 12 short fixture segments per benchmark iteration. The benchmark disabled Python socket activity for model loading and inference and ran `uv` in offline mode. Five warmed measurements were collected in each of three fresh processes.
+
+| Measurement | Observed range |
+| --- | --- |
+| Load verified local model | 0.221–0.232 s |
+| First 12-segment inference | 0.511–0.550 s |
+| Warmed throughput, median in each process | 20.7–24.4 segments/s |
+| Warmed process CPU time ÷ wall time, median | 197–200% of one logical core |
+| Peak Windows process working set, including model load and long-input check | 248.2–248.5 MiB |
+
+The 12 outputs were complete and identical across the repeated Windows measurements. A separate concatenated-input check covered every source character in six spans. The longest encoded span used 232 tokens, including special tokens, within the 256-token budget. Full synthetic results and metrics were written to `data/model-evaluation-windows-1.json` through `data/model-evaluation-windows-3.json`.
+
+| Reference check | Raw model observation |
+| --- | --- |
+| Ordering and negation | MT-01 retained event ordering and MT-02 preserved the prohibition after connection close. |
+| Citations and units | MT-04 kept `[12]` and MT-08 kept `2 MPa`. MT-03 corrupted both unit expressions, producing `3.50 lần V` and `10m`. |
+| Code, equations, and filenames | MT-05 changed `print(value)`. MT-06 kept the equation itself but changed the delimiters. MT-12 changed the filename. |
+| Technical meaning | MT-09 preserved `NA` but mistranslated the instruction to exclude readings and the statistical term “median.” MT-07 used a customer sense of “client.” |
+
+Three of eight exact literal checks passed in raw inference. These samples establish CPU operability and reproducibility for the proof of concept. PDF MVP adoption requires the protection and restoration tests for technical literals and further review of translation meaning. The measured speed only covers this short synthetic workload.
+
+The same converted files also passed real-model inference in a Debian 12 container with `--network none`, Python 3.12.16, and the same thread, beam, and token settings. The container run measured 13.1 warmed median segments/s and 565.0 MiB peak process RSS. These are container-specific smoke measurements. Conversion was verified on Windows.

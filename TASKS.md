@@ -10,8 +10,8 @@ Select the highest-priority unblocked task within the current request. Use TODO,
 
 ## Phase 1 — Translation proof of concept
 
-- [ ] **P1-01 — Select and validate the translation model** (IN_PROGRESS, P0, dependencies: P0-03). Verify availability, revision, license, tokenizer, and CPU compatibility of EN–VI candidates using the [model evaluation gates](docs/MODEL_EVALUATION.md#candidate-gates). Acceptance: an ADR and manifest record the chosen model and licensing evidence, with reproducible setup and a real offline inference smoke test.
-- [ ] **P1-02 — Add the translation provider and baseline** (TODO, P0, dependencies: P1-01). Implement token-aware segmentation, CPU batched inference, and a reference evaluation. Acceptance: automated tests cover token limits and missing assets, and recorded runs report translation quality, throughput, and peak RAM using the [evaluation plan](docs/MODEL_EVALUATION.md#measurement-and-acceptance-evidence).
+- [x] **P1-01 — Select and validate the translation model** (DONE, P0, dependencies: P0-03). The pinned OPUS-MT EN–VI checkpoint is recorded in the [model decision](docs/adr/006-model-selection.md) and [manifest](resources/model-manifest.json). Verified SHA-256, local INT8 conversion, tokenizer compatibility, and real CPU inference on Windows and offline Debian.
+- [x] **P1-02 — Add the translation provider and baseline** (DONE, P0, dependencies: P1-01). Added token-aware segmentation and bounded CPU batches. Automated tests cover token limits, missing or corrupt assets, and truncated output. The [reference evaluation](docs/MODEL_EVALUATION.md#phase-1-evidence) records translation quality, throughput, peak RAM, and technical-content failures to address before PDF MVP acceptance.
 
 ## Phase 2 — PDF translation MVP
 

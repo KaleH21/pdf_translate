@@ -1,0 +1,29 @@
+{
+  "id": "Helsinki-NLP/opus-mt-en-vi",
+  "revision": "989c9fb9ec63987901022baf0182dcec3e149be6",
+  "license": "Apache-2.0",
+  "source_language": "en",
+  "target_language": "vi",
+  "install_directory": "opus-mt-en-vi",
+  "source_sha256": {
+    "config.json": "35c71b5df9d9500d557b90c7f6b86d5277ad8fdbff63a26a621ca1d23f4045fb",
+    "generation_config.json": "0891a4a4b224b5cf3cf119abb271969bbbfad657466702dba333646b1f41688b",
+    "source.spm": "fdd9ab486ca8ea060967105e30db7d8928729c78a67448711d2dd7c3153b37cd",
+    "target.spm": "fb8ad63c818f073c246952c91b2cb1f16aa30728bf51b5c179b8481bc0e20bb5",
+    "tokenizer_config.json": "980f614eaf68229ed1b38762d39c9ffaa1801524ad134b9e364248e2eca79f05",
+    "vocab.json": "fccff4e1ed80f65ebc9b13352b4267d735595480c86378534d46f9d4b3c13c7c",
+    "pytorch_model.bin": "50eec80a5807001b9efdf06e76a2d3a7ed61d798af6bc96539ea7679f7d97a99"
+  },
+  "runtime": {
+    "format": "CTranslate2",
+    "version": "4.9.1",
+    "device": "cpu",
+    "compute_type": "int8",
+    "required_files": ["model.bin", "config.json", "shared_vocabulary.json", "source.spm", "target.spm"],
+    "tokenizer": "Separate source and target SentencePiece models, English Moses punctuation normalization",
+    "language_token": ">>vie<<",
+    "end_token": "</s>",
+    "model_position_limit": 512,
+    "default_input_token_budget": 256
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "revision": "synthetic-en-vi-v1",
+  "cases": [
+    {"id": "MT-01", "source": "The learning rate was reduced after the loss stopped decreasing.", "reference": "Tốc độ học được giảm sau khi hàm mất mát ngừng giảm.", "literals": []},
+    {"id": "MT-02", "source": "Do not retry the request after the connection is closed.", "reference": "Không thử lại yêu cầu sau khi kết nối đã đóng.", "literals": []},
+    {"id": "MT-03", "source": "The sensor records 3.50 V every 10 ms.", "reference": "Cảm biến ghi nhận 3.50 V mỗi 10 ms.", "literals": ["3.50 V", "10 ms"]},
+    {"id": "MT-04", "source": "The method in [12] assumes independent samples.", "reference": "Phương pháp trong [12] giả định các mẫu độc lập.", "literals": ["[12]"]},
+    {"id": "MT-05", "source": "Run `print(value)` after the loop.", "reference": "Chạy `print(value)` sau vòng lặp.", "literals": ["`print(value)`"]},
+    {"id": "MT-06", "source": "The total is given by `x = a + b`.", "reference": "Tổng được tính theo công thức `x = a + b`.", "literals": ["`x = a + b`"]},
+    {"id": "MT-07", "source": "The client keeps the previous version until the upload succeeds.", "reference": "Máy khách giữ phiên bản trước đó cho đến khi tải lên thành công.", "literals": []},
+    {"id": "MT-08", "source": "The valve remains closed when the pressure is below 2 MPa.", "reference": "Van vẫn đóng khi áp suất dưới 2 MPa.", "literals": ["2 MPa"]},
+    {"id": "MT-09", "source": "Exclude readings marked NA before calculating the median.", "reference": "Loại các số đo được đánh dấu NA trước khi tính trung vị.", "literals": ["NA"]},
+    {"id": "MT-10", "source": "The alloy became more brittle as the temperature fell.", "reference": "Hợp kim trở nên giòn hơn khi nhiệt độ giảm.", "literals": []},
+    {"id": "MT-11", "source": "A lower sampling rate can hide brief changes in the signal.", "reference": "Tần số lấy mẫu thấp hơn có thể che khuất các thay đổi ngắn trong tín hiệu.", "literals": []},
+    {"id": "MT-12", "source": "Write the result to `output.json` only after validation passes.", "reference": "Chỉ ghi kết quả vào `output.json` sau khi xác thực thành công.", "literals": ["`output.json`"]}
+  ]
+}
