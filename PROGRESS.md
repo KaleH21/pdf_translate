@@ -15,17 +15,23 @@
 - P1-01 is complete. The [model decision](docs/adr/006-model-selection.md) and [manifest](resources/model-manifest.json) record revision, license, source hashes, tokenizer files, and runtime configuration. The [explicit setup](docs/DEVELOPMENT.md#prepare-and-verify-the-local-translation-model) converted verified Hub files to INT8 on Windows with CPU-only preparation dependencies.
 - P1-02 is complete. The API project contains a framework-independent provider with stable source offsets, bounded token batches, explicit errors for unavailable assets or incomplete output, and a synthetic benchmark. Windows produced 20.7–24.4 warmed median segments/s and 248.2–248.5 MiB peak process working set for the twelve-case fixture.
 - Verification: Ruff and 7 Pytest tests passed on Windows and Debian. The full Debian setup, web lint, typecheck, 5 Vitest tests, build, Playwright, and local startup passed. Real CPU inference passed on Windows with offline tooling and a Python socket guard, and on Debian with external networking disabled at the container level. The [reference results](docs/MODEL_EVALUATION.md#phase-1-evidence) include technical literal and semantic errors from raw inference.
-- Next task: P2-01A, validate and store native PDF uploads and expose local model readiness. P2 acceptance still requires technical-content protection and end-to-end PDF evidence.
+
+## Phase 2 — PDF translation MVP
+
+- P2-01A through P2-01D are implemented. The browser uploads unencrypted native PDFs, previews their pages, follows persisted translation progress, shows located failures, and downloads an embedded-font Vietnamese PDF. Reopened documents recover their job and export states. Deletion removes local artifacts with retryable cleanup.
+- SQLite revision `0002_pdf_mvp` adds document, page, block, segment, job, and export tables. A separate worker resumes from committed checkpoints. The parser uses page, time, and memory limits. Exports use local Noto family fonts. See [development setup](docs/DEVELOPMENT.md) for the three local processes and configurable limits.
+- Windows verification passed. Standard dependency setup and migration succeeded from the local caches. API Ruff and 16 Pytest tests passed. Web lint, typecheck, 5 Vitest tests, the production build, and 4 Playwright tests passed. The isolated real-model Playwright run passed its two applicable tests, with two fixture-only tests skipped by design. [Acceptance evidence](docs/MVP_ACCEPTANCE.md#phase-2-windows-verification)
+- Next task: P3-01, broaden technical-content protection and terminology support. The Phase 2 release focuses on predominantly single-column PDFs with extractable text.
 
 ## Pre-implementation specifications
 
 - Added [MVP requirements](docs/MVP_REQUIREMENTS.md), the [API and SSE contract](docs/MVP_API_CONTRACT.md), the [logical database design](docs/DATABASE_SCHEMA.md), the [model evaluation plan](docs/MODEL_EVALUATION.md), and [user flows and acceptance scenarios](docs/MVP_ACCEPTANCE.md). Linked the specifications from the architecture and split P2-01 into implementation subtasks.
 - MVP baseline: EN–VI native-text PDFs, one job per upload, fixture-backed preservation of identifiable technical content, incomplete previews for failed work, and reflowed PDF export after translation completes. Scanned pages, advanced layouts, broader terminology and user job controls remain in later phases.
-- Evidence still pending: actual model selection and CPU results, effective resource-limit defaults, Phase 2 migrations, and MVP acceptance runs.
+- The Phase 1 and Phase 2 sections above record model selection, resource limits, migrations, and acceptance runs.
 - Documentation verification: `git diff --check` passed. Checked 36 local Markdown links and traced 8 MVP requirements to 10 acceptance scenarios.
 
 ## MVP UI/UX specification
 
 - Added the [MVP UI/UX guidelines](docs/UI_UX_GUIDELINES.md) with annotated wireframes, a state and action matrix, source-page review behavior, and links to acceptance scenarios. The specification supports P2-01C and P2-01D.
-- Open integration decision for P2-01D: recover export status and download availability when reopening a document. The current API contract supports lookup by export ID, and document responses do not specify export discovery.
+- The P2 implementation includes the export ID on document summaries. The workspace uses it to recover export status and download availability when a document is reopened.
 - Documentation verification: whitespace checks passed for tracked changes and the new file. Verified 29 local Markdown links and anchors and checked UI state identifiers against the API contract. Browser verification is pending implementation.

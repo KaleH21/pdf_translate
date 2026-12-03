@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AppHeader } from "../components/documents/controls";
+import { DataProvider } from "../components/documents/provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +12,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
-      <body className="bg-slate-50 text-slate-950 antialiased">{children}</body>
+      <body className="antialiased">
+        <AppHeader />
+        <DataProvider>{children}</DataProvider>
+      </body>
     </html>
   );
 }

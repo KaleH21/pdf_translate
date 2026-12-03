@@ -70,7 +70,7 @@ Derive display and action availability from the latest server response. Keep tra
 
 For an unknown progress total, show an indeterminate indicator and the current stage. Show a percentage only for a stage with a meaningful known total. Reconcile SSE snapshots by revision and close the subscription at a terminal state or on navigation away. On reload, resolve the document and its job from persisted state. See the [job lifecycle contract](MVP_API_CONTRACT.md#job-lifecycle-and-progress).
 
-The dashboard summary identifies the translation job and its status. The current API contract returns an export ID when an export is requested and provides lookup by that ID. Export discovery by document on a fresh workspace load is open for P2-01D. Resolve how the UI recovers export status and download availability after reopening a document. Handle `DOCUMENT_BUSY` on the server response whenever the current surface cannot establish export activity.
+The document summary includes the translation job ID, job status, and a nullable export ID. On a fresh workspace load, look up the stored export ID and restore its status and download action. Handle `DOCUMENT_BUSY` on the server response whenever the current surface cannot establish export activity.
 
 ## Source-page review
 

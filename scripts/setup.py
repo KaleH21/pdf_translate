@@ -20,7 +20,7 @@ def main() -> None:
     subprocess.run([pnpm, "install", "--frozen-lockfile"], cwd=ROOT, check=True)
     subprocess.run([uv, "sync", "--locked", "--no-python-downloads"], cwd=API_ROOT, check=True)
     subprocess.run(
-        [uv, "run", "--locked", "--no-sync", "alembic", "upgrade", "head"],
+        [uv, "run", "--locked", "--no-sync", "python", "-m", "alembic", "upgrade", "head"],
         cwd=API_ROOT,
         check=True,
     )

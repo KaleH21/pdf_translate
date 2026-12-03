@@ -15,11 +15,11 @@ Select the highest-priority unblocked task within the current request. Use TODO,
 
 ## Phase 2 — PDF translation MVP
 
-- [ ] **P2-01 — Translate native PDFs end to end** (TODO, P0, dependencies: P1-02). Deliver the [MVP requirements](docs/MVP_REQUIREMENTS.md) using the [API and SSE contract](docs/MVP_API_CONTRACT.md). Acceptance: the subtasks below are complete and the [MVP acceptance scenarios](docs/MVP_ACCEPTANCE.md#acceptance-scenarios) have recorded passing evidence.
-  - [ ] **P2-01A — Validate and store native PDF uploads** (TODO, P0, dependencies: P1-02). Add local model status, validated upload, document metadata and source preview API. Verify valid upload, rejected files, and safe storage in AC-01, AC-02, and AC-10.
-  - [ ] **P2-01B — Process translation jobs and report progress** (TODO, P0, dependencies: P2-01A). Add structured extraction, technical-content preservation for the MVP fixtures, persistent jobs, checkpoints, and SSE. Verify the job and worker behavior in AC-01 and AC-03 through AC-06, plus the parser bound in AC-10.
-  - [ ] **P2-01C — Deliver the dashboard and document workspace** (TODO, P0, dependencies: P2-01B). Add upload, progress, and source/translated previews using the [MVP UI/UX guidelines](docs/UI_UX_GUIDELINES.md). Verify the browser behavior in AC-01, AC-03, and AC-04, including incomplete output under AC-06.
-  - [ ] **P2-01D — Export, delete, and verify offline** (TODO, P0, dependencies: P2-01C). Add reflowed Vietnamese PDF generation, download, and document deletion. Resolve export status discovery when reopening a document, following the [UI state matrix](docs/UI_UX_GUIDELINES.md#state-and-action-matrix). Verify AC-07 through AC-10 and record the full acceptance run.
+- [x] **P2-01 — Translate native PDFs end to end** (DONE, P0, dependencies: P1-02). Delivered the [MVP requirements](docs/MVP_REQUIREMENTS.md) through the [API and SSE contract](docs/MVP_API_CONTRACT.md) and recorded [Windows acceptance evidence](docs/MVP_ACCEPTANCE.md#phase-2-windows-verification).
+  - [x] **P2-01A — Validate and store native PDF uploads** (DONE, P0, dependencies: P1-02). Added local model status, validated upload, document metadata and source preview API. Verified valid upload, rejected files, and safe storage in AC-01, AC-02, and AC-10.
+  - [x] **P2-01B — Process translation jobs and report progress** (DONE, P0, dependencies: P2-01A). Added structured extraction, fixture-backed technical-content preservation, persistent jobs, checkpoints, and SSE. Verified AC-01, AC-03 through AC-06, and the parser bound in AC-10.
+  - [x] **P2-01C — Deliver the dashboard and document workspace** (DONE, P0, dependencies: P2-01B). Added upload, progress, per-page originals and translated previews, and incomplete output review. Verified AC-01, AC-03, AC-04, and AC-06 in the browser.
+  - [x] **P2-01D — Export, delete, and verify offline** (DONE, P0, dependencies: P2-01C). Added reflowed Vietnamese PDF generation, download, export discovery when reopening a document, and deletion with retryable cleanup. Verified AC-07 through AC-10.
 
 ## Phase 3 — Technical translation
 

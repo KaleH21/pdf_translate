@@ -6,7 +6,7 @@ This design follows the [SQLite ADR](adr/003-sqlite.md) and the [queue ADR](adr/
 
 - P0-03 establishes the local storage roots, SQLite connection settings, and Alembic baseline `0001_baseline`. This revision records migration history with the `alembic_version` table. The shared SQLite engine applies WAL, foreign-key enforcement, and a five-second busy timeout to each connection. See [local development](DEVELOPMENT.md#configuration-and-storage) for the default and configurable paths.
 - P1 records model identity in the shipped manifest. Persist the selected model identity and revision on each job when the job table is introduced in P2.
-- P2 adds business tables in feature order. Later migrations add `translation_memory`, `glossaries`, `glossary_terms`, richer `quality_issues`, `model_registry`, and `application_settings` as their features need them. [Long-term data requirements](../system.md#15-database-design)
+- P2 adds the document, page, block, segment, job, and export tables in revision `0002_pdf_mvp`. Later migrations add `translation_memory`, `glossaries`, `glossary_terms`, richer `quality_issues`, `model_registry`, and `application_settings` as their features need them. [Long-term data requirements](../system.md#15-database-design)
 
 ## Relationships
 
@@ -23,7 +23,7 @@ In the MVP, a document has at most one translation job and that job owns the tra
 
 | Entity | Key and relationships | Data and constraints |
 | --- | --- | --- |
-| `documents` | `id` PK | Display filename, generated source storage key, file size in bytes, source page count, creation time, nullable deletion marker. Source storage key is unique. |
+| `documents` | `id` PK | Display filename, file size in bytes, source page count, creation time, nullable deletion marker. The generated ID determines the source storage key. |
 | `document_pages` | `id` PK, `document_id` FK | Source page number and extraction status. Unique `(document_id, page_number)`. |
 | `document_blocks` | `id` PK, `page_id` FK | Block order, kind, source text, and source bounding box when known. Unique `(page_id, block_order)`. |
 | `translation_segments` | `id` PK, `block_id` FK | Segment order, source text, protection metadata where needed, nullable output text, status, and optional failure code. Unique `(block_id, segment_order)`. A verbatim-preserved segment records its source text as the output. |

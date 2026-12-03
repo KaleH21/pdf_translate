@@ -10,9 +10,13 @@ Native and scanned PDFs need different extraction paths and original-layout reco
 
 Use page-based extraction, selective OCR, and structured page and block records. Ship reflowed export first.
 
+Phase 2 uses pdfplumber for positioned text and native PDF metadata, PDF.js canvas rendering for original-page preview, and ReportLab for the reflowed PDF. Run each extraction or upload inspection in a subprocess with a deadline and a monitored memory limit. The official PDF.js worker and its viewer assets are served locally. The canvas preview does not instantiate the PDF scripting, annotation, or form layers.
+
 ## Alternatives considered
 
 Whole-document processing raises peak memory. Layout-first export makes a usable first release depend on complex reconstruction.
+
+PyMuPDF offers a single native library for extraction and rendering. Its AGPL or commercial license requires a distribution decision before adoption. pdfplumber exposes the glyph positions and font metadata needed by the MVP under a permissive license. Benchmark alternative parsers with the later large-document fixtures.
 
 ## Consequences
 

@@ -16,6 +16,7 @@ def test_baseline_migrates_fresh_storage(
     paths = StoragePaths.from_environment()
     config = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
 
+    command.upgrade(config, "0001_baseline")
     command.upgrade(config, "head")
     command.upgrade(config, "head")
 
@@ -26,7 +27,11 @@ def test_baseline_migrates_fresh_storage(
     try:
         with engine.connect() as first, engine.connect() as second:
             revision = first.exec_driver_sql("SELECT version_num FROM alembic_version")
-            assert revision.scalar_one() == "0001_baseline"
+            assert revision.scalar_one() == "0002_pdf_mvp"
+            assert (
+                first.exec_driver_sql("SELECT COUNT(*) FROM documents").scalar_one()
+                == 0
+            )
             for db in (first, second):
                 assert db.exec_driver_sql("PRAGMA journal_mode").scalar_one() == "wal"
                 assert db.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1

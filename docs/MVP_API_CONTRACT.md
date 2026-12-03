@@ -13,6 +13,7 @@ This contract covers the routes needed for [Phase 0 and the PDF MVP](MVP_REQUIRE
 | `GET /documents/{id}` | None | `200` with document metadata and its job ID if present. |
 | `GET /documents/{id}/preview` | None | `200` with the locally stored source PDF as `application/pdf`. |
 | `GET /documents/{id}/pages` | `cursor`, `limit` | `200` with committed page records ordered by source page number. Each record includes `id`, `page_number`, and `status`. |
+| `GET /documents/{id}/pages/{page_number}` | None | `200` with the committed record for one source page, or `404` before extraction commits it. |
 | `GET /documents/{id}/segments` | `page_number`, `cursor`, `limit` | `200` with ordered, committed segments for the selected source page. Each includes `id`, `block_id`, `status`, `source_text`, nullable `translated_text`, and an optional failure reason. |
 | `POST /jobs` | JSON `document_id` | `202` with the new job snapshot. A duplicate request returns `200` with the existing job snapshot. |
 | `GET /jobs/{id}` | None | `200` with the latest persisted job snapshot. |
@@ -22,7 +23,7 @@ This contract covers the routes needed for [Phase 0 and the PDF MVP](MVP_REQUIRE
 | `GET /exports/{id}/download` | None | `200` with the completed `application/pdf` attachment. |
 | `DELETE /documents/{id}` | None | `204` once the document and artifacts are removed. Return `204` on a repeat for an already removed document. |
 
-A document summary includes `id`, `display_name`, `page_count`, `created_at`, nullable `job_id`, and nullable `job_status`. Active job information on the basic dashboard comes from these summaries. List responses use `items` and nullable `next_cursor`. Cursors are opaque and tied to the list and filters. The server enforces a bounded page size and returns `422` for invalid parameters. A page can be `TEXT`, `BLANK`, or `UNSUPPORTED`. A segment can be `PENDING`, `TRANSLATED`, `PRESERVED`, or `FAILED`. `PRESERVED` segments appear in the translated preview and export with their source text as the output value.
+A document summary includes `id`, `display_name`, `page_count`, `created_at`, nullable `job_id`, nullable `job_status`, and nullable `export_id`. The workspace looks up the stored export ID when a document is reopened. Active job information on the dashboard comes from these summaries. List responses use `items` and nullable `next_cursor`. Cursors are opaque and tied to the list and filters. The server enforces a bounded page size and returns `422` for invalid parameters. A page can be `TEXT`, `BLANK`, or `UNSUPPORTED`. Segment responses include the block kind for rendering. A segment can be `PENDING`, `TRANSLATED`, `PRESERVED`, or `FAILED`. `PRESERVED` segments appear in the translated preview and export with their source text as the output value.
 
 ## Job lifecycle and progress
 
@@ -61,6 +62,7 @@ Use an error envelope with `error.code`, `error.message`, and optional `error.de
 | `413` | `UPLOAD_TOO_LARGE` for the configured upload byte limit. |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` for content without a PDF signature. |
 | `422` | `INVALID_REQUEST` for invalid fields or pagination, or `PDF_ENCRYPTED` for an encrypted PDF. |
+| `422` | `PROCESSING_LIMIT_EXCEEDED` for PDF validation that exceeds the page, memory, or time limit. |
 | `503` | `STORAGE_UNAVAILABLE` for a temporary storage or cleanup failure that can be retried. |
 
 Use processing failure codes such as `NO_TRANSLATABLE_TEXT`, `UNSUPPORTED_PAGE`, `EXTRACTION_FAILED`, `PROCESSING_LIMIT_EXCEEDED`, `TRANSLATION_FAILED`, `PROTECTED_CONTENT_MISMATCH`, and `EXPORT_FAILED` when applicable. Default to localhost. Restrict browser origins to the configured local web origin and enforce origin checks for state-changing browser requests.

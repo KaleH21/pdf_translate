@@ -31,3 +31,18 @@ Use the scenarios below to verify [MVP requirements](MVP_REQUIREMENTS.md) agains
 ## Release evidence
 
 Record the fixture revision, platform, actual result, and evidence location for each scenario. Record the model revision and effective resource limits with AC-09. Keep model weights, private documents, and generated exports out of Git. An unavailable mandatory check keeps the affected task open.
+
+### Phase 2 Windows verification
+
+Verified on Windows with Python 3.13.15, Node.js 24.19.0, pnpm 10.15.0, and the local Chrome channel. The reproducible inputs are the Phase 2 [Python fixture generator](../apps/api/tests/pdf_fixtures.py) and [Playwright fixture generator](../apps/web/e2e/translation.spec.ts). Browser fixtures use a separately migrated data directory and worker process.
+
+| Scenarios | Result and evidence |
+| --- | --- |
+| AC-01, AC-02, AC-03 | Passed. API tests verify accepted uploads, validation failures, source bytes, duplicate jobs, and model readiness states. Playwright verifies upload, an invalid-file error, the source canvas, and a disabled Start action when assets are missing. |
+| AC-04 | Passed. The worker test interrupts processing after the first committed batch, expires the claim, and verifies that recovery keeps prior IDs and rejects stale writes. Playwright interrupts the SSE subscription and restores the job after reload. |
+| AC-05, AC-06 | Passed. Fixtures cover blank and image-only pages, exact quantities, citations, formulas and code, marker mismatch, source fallback, and a blocked export. Playwright verifies that committed partial output stays visible and the failure links to the affected page. |
+| AC-07, AC-08 | Passed. A simulated export failure leaves the translation complete and permits retry without a second record. Tests check Vietnamese text, source labels, busy deletion, hidden resources during cleanup, and cleanup retry. Playwright reopens a completed export, downloads the PDF, and deletes the document. |
+| AC-09 | Passed with process-scoped network isolation. The actual pinned OPUS-MT INT8 model was used with a 256-token input limit, one segment per test batch, two CPU threads, and default PDF input limits. Python rejected non-loopback socket connections and name resolution, Next.js and Chrome used a loopback-only proxy configuration, and Playwright observed no external page requests. The downloaded two-page PDF retained Vietnamese diacritics, source-page references, and `3.50 V [12]`. The first page was also rendered and inspected. |
+| AC-10 | Passed. Tests check generated storage keys, rejection of an unapproved origin, configured page limits, and termination of an overdue parser child. Log checks verify that source and translated fixture text are absent. |
+
+The model revision is `989c9fb9ec63987901022baf0182dcec3e149be6`. See [effective limits and reproduction commands](DEVELOPMENT.md#configuration-and-storage) and the [integration tests](../apps/api/tests/test_pdf_mvp.py).
