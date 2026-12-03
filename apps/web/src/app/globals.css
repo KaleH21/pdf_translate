@@ -115,6 +115,23 @@
 .pane-message { color: var(--muted); font-size: .9rem; padding-block: .45rem; }
 .pane-message button { margin-top: .5rem; }
 .mobile-tabs { display: none; }
+.technical-nav { margin-left: auto; padding-left: .75rem; color: var(--accent); font-size: .875rem; }
+.technical-form { display: grid; gap: .8rem; }
+.technical-card { padding: 1.15rem; }
+.technical-form h2 { font-size: 1.15rem; font-weight: 650; }
+.technical-form label, .profile-select { display: grid; gap: .3rem; font-size: .875rem; }
+.technical-form input:not([type="checkbox"]), .technical-form select, .technical-form textarea,
+.profile-select select { width: 100%; border: 1px solid var(--border); border-radius: .45rem; padding: .5rem .65rem; background: white; }
+.technical-form .check-label { display: flex; gap: .55rem; align-items: center; }
+.technical-form textarea { resize: vertical; }
+.technical-form > .button { justify-self: start; }
+.source-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; padding: .7rem; background: #f0f3f8; border-radius: .45rem; }
+.memory-choices { display: grid; gap: .55rem; }
+.terminology-row, .term-editor { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; justify-content: space-between; padding-block: .7rem; border-bottom: 1px solid var(--border); }
+.profile-select { min-width: 8rem; max-width: 100%; }
+.export-notes { max-width: min(24rem, 80vw); font-size: .825rem; color: var(--muted); }
+.export-notes summary { cursor: pointer; }
+.export-notes li { margin-block: .3rem; }
 
 @media (max-width: 700px) {
   .page-heading { align-items: flex-start; flex-direction: column; }

@@ -18,6 +18,8 @@ The exact [Helsinki-NLP Hub revision](https://huggingface.co/Helsinki-NLP/opus-m
   - Noto Sans Regular renders translated prose and Vietnamese diacritics.
   - Noto Sans Mono Regular preserves the visual alignment of code blocks.
   - Noto Sans Math Regular covers mathematical symbols outside the primary fonts.
+- Phase 3 uses [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz/blob/main/LICENSE) under MIT terms. The pinned wheel declares MIT in its package metadata. Preserve the license notice when redistributing it.
+- Phase 4 uses [Tesseract](https://github.com/tesseract-ocr/tesseract/blob/main/LICENSE) and [Tesseract.js](https://github.com/naptha/tesseract.js/blob/master/LICENSE.md) under Apache-2.0. Language pack provenance is recorded in the [OCR manifest](../../resources/ocr-language-manifest.json). [pypdfium2 and PDFium](https://pypdfium2-team.github.io/pypdfium2/readme.html#licensing) carry their Apache-2.0 or BSD licensing and third-party notices. Preserve the font, PDF engine, OCR engine, and language data notices when redistributing the corresponding components.
 
 ## Alternatives considered
 

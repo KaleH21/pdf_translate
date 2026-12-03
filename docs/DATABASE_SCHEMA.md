@@ -6,7 +6,8 @@ This design follows the [SQLite ADR](adr/003-sqlite.md) and the [queue ADR](adr/
 
 - P0-03 establishes the local storage roots, SQLite connection settings, and Alembic baseline `0001_baseline`. This revision records migration history with the `alembic_version` table. The shared SQLite engine applies WAL, foreign-key enforcement, and a five-second busy timeout to each connection. See [local development](DEVELOPMENT.md#configuration-and-storage) for the default and configurable paths.
 - P1 records model identity in the shipped manifest. Persist the selected model identity and revision on each job when the job table is introduced in P2.
-- P2 adds the document, page, block, segment, job, and export tables in revision `0002_pdf_mvp`. Later migrations add `translation_memory`, `glossaries`, `glossary_terms`, richer `quality_issues`, `model_registry`, and `application_settings` as their features need them. [Long-term data requirements](../system.md#15-database-design)
+- P2 adds the document, page, block, segment, job, and export tables in revision `0002_pdf_mvp`. P3 adds `glossaries`, `glossary_terms`, `translation_profiles`, `segment_reviews`, and `translation_memory` in revision `0003_technical_translation`. Profiles freeze terminology and model context per job. Review rows store quality warnings and optimistic edit revisions per segment. Memory entries retain context and verification metadata. Document-owned entries cascade on deletion and explicitly imported entries are shared. [Long-term data requirements](../system.md#15-database-design)
+- P4 adds `page_details` and changes export uniqueness to `(job_id, format)` in revision `0004_advanced_pdf`. Older exports keep their IDs and become reflow records. Page details store extraction method, OCR warnings and confidence, and bounded geometry alongside the extraction checkpoint.
 
 ## Relationships
 
@@ -16,7 +17,7 @@ erDiagram
     document_pages ||--o{ document_blocks : contains
     document_blocks ||--o{ translation_segments : contains
     documents ||--o| translation_jobs : starts
-    translation_jobs ||--o| export_files : produces
+    translation_jobs ||--o{ export_files : produces
 ```
 
 In the MVP, a document has at most one translation job and that job owns the translation results stored on the document's segments. Future support for multiple runs per document will need to version those results explicitly.
@@ -28,7 +29,7 @@ In the MVP, a document has at most one translation job and that job owns the tra
 | `document_blocks` | `id` PK, `page_id` FK | Block order, kind, source text, and source bounding box when known. Unique `(page_id, block_order)`. |
 | `translation_segments` | `id` PK, `block_id` FK | Segment order, source text, protection metadata where needed, nullable output text, status, and optional failure code. Unique `(block_id, segment_order)`. A verbatim-preserved segment records its source text as the output. |
 | `translation_jobs` | `id` PK, unique `document_id` FK | Status, claim token and lease expiry, stage checkpoint, progress totals and counts, revision, model identity and revision, timestamps, and optional failure code and source location. |
-| `export_files` | `id` PK, unique `job_id` FK | PDF generation status, claim token and lease expiry, nullable artifact key, timestamps, and optional failure code. Artifact key is unique when set. |
+| `export_files` | `id` PK, `job_id` FK, unique `(job_id, format)` | PDF generation status, claim token and lease expiry, nullable artifact key, timestamps, page-level layout notes, and optional failure code. Artifact key is unique when set. |
 
 Use generated opaque IDs. Keep IDs stable by updating the records identified by their unique source positions during checkpoint replay. Keep user-facing source page numbers one-based. Index foreign-key traversals and access paths for queue claims, expired leases, and the dashboard list. Store timestamps consistently in UTC. Derive the schema and state constraints from the [API lifecycle](MVP_API_CONTRACT.md) and exercise them through migrations and worker integration tests.
 

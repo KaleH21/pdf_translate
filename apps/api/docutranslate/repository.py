@@ -9,8 +9,10 @@ from uuid import uuid4
 from sqlalchemy import Connection, Engine, select, tuple_, update
 from sqlalchemy.engine import RowMapping
 
-from docutranslate.contracts import Document, Export, Job, Problem, failure
+from docutranslate.advanced_schema import page_details
+from docutranslate.contracts import Document, Export, Job, Page, Problem, failure
 from docutranslate.schema import blocks, documents, exports, jobs, pages, segments
+from docutranslate.technical_schema import reviews
 
 
 def new_id() -> str:
@@ -44,6 +46,7 @@ def snapshot(row: RowMapping) -> Job:
 
 def export_snapshot(row: RowMapping) -> Export:
     data = dict(row)
+    data["notes"] = json.loads(row["notes_json"])
     if code := row["failure_code"]:
         data["failure"] = failure(code)
     return Export.model_validate(data)
@@ -57,7 +60,12 @@ def document_query():
             jobs.c.status.label("job_status"),
             exports.c.id.label("export_id"),
         )
-        .select_from(documents.outerjoin(jobs).outerjoin(exports))
+        .select_from(
+            documents.outerjoin(jobs).outerjoin(
+                exports,
+                (exports.c.job_id == jobs.c.id) & (exports.c.format == "reflow"),
+            )
+        )
         .where(documents.c.deleting_at.is_(None))
     )
 
@@ -99,13 +107,36 @@ def export_row(connection: Connection, export_id: str) -> RowMapping:
 
 
 def page_query(document_id: str):
-    return select(pages).where(pages.c.document_id == document_id)
+    return (
+        select(pages, page_details.c.method, page_details.c.layout_json)
+        .select_from(pages.outerjoin(page_details))
+        .where(pages.c.document_id == document_id)
+    )
+
+
+def page_snapshot(row: RowMapping) -> Page:
+    layout = json.loads(row["layout_json"] or "{}")
+    return Page(
+        **row,
+        confidence=layout.get("confidence"),
+        warnings=layout.get("warnings", []),
+        columns=(2 if layout.get("gutter") else 1) if layout.get("bounds") else None,
+        tables=len({cell["table"] for cell in layout.get("tables", [])}),
+    )
 
 
 def segment_query(document_id: str, page_number: int):
     return (
-        select(segments, blocks.c.kind)
-        .select_from(segments.join(blocks).join(pages))
+        select(
+            segments,
+            blocks.c.kind,
+            blocks.c.bbox,
+            blocks.c.source_text.label("block_source"),
+            reviews.c.revision,
+            reviews.c.origin,
+            reviews.c.issues_json,
+        )
+        .select_from(segments.join(blocks).join(pages).outerjoin(reviews))
         .where(pages.c.document_id == document_id, pages.c.page_number == page_number)
         .order_by(blocks.c.position, segments.c.position)
     )

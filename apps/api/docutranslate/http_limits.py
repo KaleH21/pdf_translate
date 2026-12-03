@@ -1,6 +1,7 @@
 import asyncio
 
 from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -32,19 +33,23 @@ class RequestLimits:
         is_upload = (
             scope["method"] == "POST" and scope["path"] == "/api/v1/documents/upload"
         )
-        if not is_upload:
+        if scope["method"] not in ("POST", "PUT", "PATCH"):
             await self.app(scope, receive, send)
             return
 
-        allowance = self.settings.upload_bytes + 64 * 1024
+        allowance = self.settings.upload_bytes + 64 * 1024 if is_upload else 5_000_000
+        size_error = Problem(
+            413,
+            "UPLOAD_TOO_LARGE" if is_upload else "REQUEST_TOO_LARGE",
+            max_bytes=self.settings.upload_bytes if is_upload else allowance,
+        )
         length = headers.get("content-length", "")
         if length.isdecimal() and int(length) > allowance:
-            error = Problem(
-                413, "UPLOAD_TOO_LARGE", max_bytes=self.settings.upload_bytes
+            await JSONResponse(size_error.envelope(), status_code=413)(
+                scope, receive, send
             )
-            await JSONResponse(error.envelope(), status_code=413)(scope, receive, send)
             return
-        if self.uploads.locked():
+        if is_upload and self.uploads.locked():
             error = Problem(503, "STORAGE_UNAVAILABLE")
             await JSONResponse(error.envelope(), status_code=503)(scope, receive, send)
             return
@@ -57,8 +62,13 @@ class RequestLimits:
             received += len(message.get("body", b""))
             if received > allowance:
                 # Starlette closes staged multipart files when this exception is raised.
-                raise MultiPartException(BODY_EXCEEDED)
+                if is_upload:
+                    raise MultiPartException(BODY_EXCEEDED)
+                raise HTTPException(413, "REQUEST_TOO_LARGE")
             return message
 
-        async with self.uploads:
+        if is_upload:
+            async with self.uploads:
+                await self.app(scope, bounded_receive, send)
+        else:
             await self.app(scope, bounded_receive, send)

@@ -23,11 +23,11 @@ Select the highest-priority unblocked task within the current request. Use TODO,
 
 ## Phase 3 — Technical translation
 
-- [ ] **P3-01 — Preserve technical content and terminology** (TODO, P1, dependencies: P2-01). Expand the MVP's technical-content protection and add glossary, domain selection, translation memory, broader quality checks, and manual edits. Acceptance: fixtures cover protected spans, reuse rules, terminology, and stable edit alignment.
+- [x] **P3-01 — Preserve technical content and terminology** (DONE, P1, dependencies: P2-01). Added domain detection and manual selection, glossary management and transfers, validated technical spans, context-bound translation memory, quality warnings, and segment editing. API and browser fixtures cover terminology, safe reuse, stable edit alignment, and export regeneration. [Feature and API guide](docs/TECHNICAL_TRANSLATION.md)
 
 ## Phase 4 — Advanced document processing
 
-- [ ] **P4-01 — Add OCR and advanced exports** (TODO, P1, dependencies: P2-01, P3-01). Process scanned and complex pages and add bilingual export and layout approximation. Acceptance: mixed-page fixtures verify selective OCR and readable fallback when reconstruction fails.
+- [x] **P4-01 — Add OCR and advanced exports** (DONE, P1, dependencies: P2-01, P3-01). Added selective local OCR, two-column reading order, ruled tables, retained images and formula crops, bilingual PDF, and layout approximation with per-page reflow fallback. Mixed-page fixtures and Windows real-model verification passed. [Advanced PDF guide](docs/ADVANCED_PDF.md)
 
 ## Phase 5 — Reliability and performance
 

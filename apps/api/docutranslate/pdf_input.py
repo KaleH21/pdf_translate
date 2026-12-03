@@ -1,3 +1,4 @@
+import contextlib
 import json
 import subprocess
 import sys
@@ -19,13 +20,16 @@ ERROR_STATUS = {
 MAX_PARSER_RSS = 384 * 1024 * 1024
 
 
-def _inspect(command: list[str], seconds: int) -> bytes:
+def _inspect(
+    command: list[str], seconds: float, *, env: dict[str, str] | None = None
+) -> bytes:
     deadline = time.monotonic() + seconds
     with subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
+        env=env,
     ) as parser:
         try:
             while True:
@@ -37,8 +41,13 @@ def _inspect(command: list[str], seconds: int) -> bytes:
                     break
                 except subprocess.TimeoutExpired:
                     try:
+                        process = psutil.Process(parser.pid)
+                        descendants = process.children(recursive=True)
                         if (
-                            psutil.Process(parser.pid).memory_info().rss
+                            sum(
+                                child.memory_info().rss
+                                for child in [process, *descendants]
+                            )
                             > MAX_PARSER_RSS
                         ):
                             raise Problem(422, "PROCESSING_LIMIT_EXCEEDED") from None
@@ -49,6 +58,15 @@ def _inspect(command: list[str], seconds: int) -> bytes:
             return output
         finally:
             if parser.poll() is None:
+                # A Windows virtual-environment launcher can have a Python child.
+                try:
+                    for child in reversed(
+                        psutil.Process(parser.pid).children(recursive=True)
+                    ):
+                        with contextlib.suppress(psutil.NoSuchProcess):
+                            child.kill()
+                except psutil.NoSuchProcess:
+                    pass
                 parser.kill()
                 parser.communicate()
 

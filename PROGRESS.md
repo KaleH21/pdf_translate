@@ -21,7 +21,20 @@
 - P2-01A through P2-01D are implemented. The browser uploads unencrypted native PDFs, previews their pages, follows persisted translation progress, shows located failures, and downloads an embedded-font Vietnamese PDF. Reopened documents recover their job and export states. Deletion removes local artifacts with retryable cleanup.
 - SQLite revision `0002_pdf_mvp` adds document, page, block, segment, job, and export tables. A separate worker resumes from committed checkpoints. The parser uses page, time, and memory limits. Exports use local Noto family fonts. See [development setup](docs/DEVELOPMENT.md) for the three local processes and configurable limits.
 - Windows verification passed. Standard dependency setup and migration succeeded from the local caches. API Ruff and 16 Pytest tests passed. Web lint, typecheck, 5 Vitest tests, the production build, and 4 Playwright tests passed. The isolated real-model Playwright run passed its two applicable tests, with two fixture-only tests skipped by design. [Acceptance evidence](docs/MVP_ACCEPTANCE.md#phase-2-windows-verification)
-- Next task: P3-01, broaden technical-content protection and terminology support. The Phase 2 release focuses on predominantly single-column PDFs with extractable text.
+- The Phase 2 release focuses on predominantly single-column PDFs with extractable text.
+
+## Phase 3 — Technical translation
+
+- P3-01 is complete. Migration `0003_technical_translation` adds domain-specific glossaries and freezes each job's terminology and model context. Technical span validation preserves identifiable code, math, links, citations, quantities, chemical expressions, and identifiers. The workspace surfaces rule-based warnings and supports stable segment corrections. A text edit invalidates the prior PDF and allows regeneration.
+- SQLite and RapidFuzz provide verified exact reuse and reviewable fuzzy suggestions. API fixtures cover glossary versions, domain isolation, technical span validation, CSV and JSON transfers, old database rows, and editing conflicts. See [technical translation](docs/TECHNICAL_TRANSLATION.md) for policy and usage.
+- Windows verification passed with Python 3.13.15, Node.js 24.19.0, and Chrome. API Ruff and 18 Pytest tests passed. Web lint, type check, 5 Vitest tests, the production build, and 5 Playwright tests passed. Three applicable Playwright tests passed with the pinned local OPUS-MT model in a loopback-only test session, including glossary application, correction, and verified reuse. The standard local setup upgraded SQLite to `0003_technical_translation`.
+
+## Phase 4 — Advanced document processing
+
+- P4-01 is complete. The worker OCRs image-only pages and large scan regions when needed, then commits the extracted text, confidence, and warnings with each page checkpoint. Native searchable and blank pages skip OCR. Geometry handling supports clear two-column reading order, ruled tables, source image crops, and raster preservation of identifiable formulas.
+- Reflow, approximate-layout, and aligned bilingual exports have separate records. Layout notes identify pages that were reflowed after checking overflow, overlaps, minimum font size, and geometry. Editing invalidates all variants. SQLite migration `0004_advanced_pdf` preserved pre-existing reflow IDs and artifact keys.
+- On Windows, the standard setup verified both language packs and reported `READY` with Tesseract WebAssembly. Application Control blocked the separately evaluated native executable. The existing Node runtime supports the local WebAssembly engine. The API suite passed 22 tests including OCR plus pinned OPUS-MT on a mixed native, scan, and blank PDF. It preserved `12.50 V` from the OCR result through bilingual export. Chrome passed 6 standard Playwright tests and all 4 applicable real-model tests with loopback-only networking. Web lint, type check, 5 Vitest tests, and production build passed. [Configuration, scope, and reproduction](docs/ADVANCED_PDF.md)
+- Next task: P5-01, large-document reliability, runtime resource measurements, and recovery testing.
 
 ## Pre-implementation specifications
 

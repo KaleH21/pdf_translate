@@ -4,19 +4,14 @@ from dataclasses import replace
 
 import pdfplumber
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from docutranslate.contracts import ModelStatus, Problem
-from docutranslate.database import create_sqlite_engine
 from docutranslate.main import create_app
 from docutranslate.pdf_input import _inspect
 from docutranslate.repository import write
 from docutranslate.schema import jobs
-from docutranslate.settings import Settings
-from docutranslate.storage import StoragePaths
 from docutranslate.translation.pipeline import translate_document
 from docutranslate.translation.protection import protect, restore
 from docutranslate.worker import process_one
@@ -43,16 +38,6 @@ def test_parser_child_is_terminated_at_deadline():
     with pytest.raises(Problem, match="PROCESSING_LIMIT_EXCEEDED"):
         _inspect([sys.executable, "-c", "import time; time.sleep(30)"], 1)
     assert time.monotonic() - start_time < 6
-
-
-@pytest.fixture
-def environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("DOCUTRANSLATE_DATA_DIR", str(tmp_path))
-    command.upgrade(Config("alembic.ini"), "head")
-    settings = Settings(paths=StoragePaths(tmp_path), batch_size=1)
-    engine = create_sqlite_engine(settings.paths.database)
-    yield settings, engine
-    engine.dispose()
 
 
 def browser(settings, state="READY"):

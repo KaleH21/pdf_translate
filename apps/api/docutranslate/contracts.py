@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from docutranslate.translation.terminology import Domain
+
 
 class ModelStatus(BaseModel):
     status: Literal["READY", "MISSING", "INCOMPATIBLE"]
@@ -28,11 +30,21 @@ class Job(BaseModel):
     failure: Failure | None = None
 
 
+ExportFormat = Literal["reflow", "layout", "bilingual"]
+
+
+class ExportNote(BaseModel):
+    page_number: int
+    code: str
+
+
 class Export(BaseModel):
     id: str
     document_id: str
     status: str
     failure: Failure | None = None
+    format: ExportFormat = "reflow"
+    notes: list[ExportNote] = Field(default_factory=list)
 
 
 class Document(BaseModel):
@@ -49,6 +61,11 @@ class Page(BaseModel):
     id: str
     page_number: int
     status: str
+    method: Literal["NATIVE", "OCR", "MIXED", "BLANK", "UNSUPPORTED"] | None = None
+    confidence: float | None = None
+    warnings: list[str] = Field(default_factory=list)
+    columns: int | None = None
+    tables: int = 0
 
 
 class Segment(BaseModel):
@@ -59,10 +76,15 @@ class Segment(BaseModel):
     source_text: str
     translated_text: str | None
     failure: Failure | None = None
+    revision: int = 0
+    origin: str | None = None
+    issues: list[str] = Field(default_factory=list)
 
 
 class StartJob(BaseModel):
     document_id: str = Field(min_length=1, max_length=64)
+    domain: Domain | None = None
+    glossary_id: str | None = Field(default=None, max_length=64)
 
 
 class Listing[T: (Document, Page, Segment)](BaseModel):
@@ -90,6 +112,11 @@ MESSAGES = {
     "TRANSLATION_FAILED": "The local model could not translate this segment.",
     "PROTECTED_CONTENT_MISMATCH": "Technical content changed during translation.",
     "EXPORT_FAILED": "PDF generation failed. Check the local font and storage.",
+    "EXPORT_STALE": "The translation changed. Generate a new PDF.",
+    "INVALID_TRANSFER": "Check the import format, fields, and record limit.",
+    "REQUEST_TOO_LARGE": "The request exceeds the configured limit.",
+    "EDIT_CONFLICT": "Another edit was saved. Reload this segment before editing.",
+    "SEGMENT_NOT_EDITABLE": "This segment has no editable translation.",
 }
 
 

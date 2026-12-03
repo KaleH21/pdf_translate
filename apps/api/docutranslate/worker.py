@@ -1,14 +1,26 @@
+import json
 import logging
 import os
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from itertools import groupby
 from pathlib import Path
 
 from sqlalchemy import Connection, Engine, select
 from sqlalchemy.exc import OperationalError
 
+from docutranslate.advanced_output import (
+    ExportPage,
+    FigureLoader,
+    TranslatedBlock,
+    make_bilingual_pdf,
+    make_layout_pdf,
+    reflow_items,
+)
+from docutranslate.advanced_schema import page_details
 from docutranslate.database import create_sqlite_engine
+from docutranslate.documents import source_path
 from docutranslate.pdf_output import make_pdf
 from docutranslate.repository import segment_query
 from docutranslate.schema import documents, exports, jobs, pages
@@ -28,15 +40,18 @@ logger = logging.getLogger(__name__)
 ORPHAN_AGE_SECONDS = 3600
 
 
-def _export_pages(engine: Engine, document_id: str, claim: Claim) -> Iterator:
+def _export_pages(
+    engine: Engine, document_id: str, claim: Claim
+) -> Iterator[ExportPage]:
     with engine.connect() as connection:
         page_rows = connection.execute(
-            select(pages.c.page_number, pages.c.status)
+            select(pages.c.page_number, pages.c.status, page_details.c.layout_json)
+            .select_from(pages.outerjoin(page_details))
             .where(pages.c.document_id == document_id)
             .order_by(pages.c.page_number)
         ).all()
     renewed = time.monotonic()
-    for number, status in page_rows:
+    for number, status, layout in page_rows:
         if time.monotonic() - renewed >= 30:
             checkpoint(engine, claim)
             renewed = time.monotonic()
@@ -45,19 +60,27 @@ def _export_pages(engine: Engine, document_id: str, claim: Claim) -> Iterator:
                 connection.execute(segment_query(document_id, number)).mappings().all()
             )
         # Reassemble long token-split segments within the source block before wrapping.
-        content: list[tuple[str, str]] = []
-        block_id = None
-        for row in rows:
-            output = row["translated_text"]
-            if not output:
+        content = []
+        for block_id, group in groupby(rows, lambda row: row["block_id"]):
+            parts = list(group)
+            first = parts[0]
+            if any(not row["translated_text"] for row in parts):
                 raise ValueError("A completed translation is missing output")
-            if block_id == row["block_id"]:
-                kind, prior = content[-1]
-                content[-1] = kind, prior.rstrip() + " " + output.lstrip()
-            else:
-                content.append((row["kind"], output))
-                block_id = row["block_id"]
-        yield number, status, content
+            target = (
+                parts[0]["translated_text"]
+                if len(parts) == 1
+                else " ".join(row["translated_text"].strip() for row in parts)
+            )
+            content.append(
+                TranslatedBlock(
+                    block_id,
+                    first["kind"],
+                    first["block_source"],
+                    target,
+                    tuple(json.loads(first["bbox"])) if first["bbox"] else None,
+                )
+            )
+        yield ExportPage(number, status, content, json.loads(layout or "{}"))
 
 
 def run_export(engine: Engine, settings: Settings, claim: Claim) -> None:
@@ -70,13 +93,43 @@ def run_export(engine: Engine, settings: Settings, claim: Claim) -> None:
     temporary = settings.paths.temporary / key
     artifact = settings.paths.exports / key
     committed = False
+    notes: set[tuple[int, str]] = set()
+
+    def note(number: int, code: str) -> None:
+        notes.add((number, code))
+
+    figures = FigureLoader(settings, source_path(settings, document_id), note)
+    source_pages = _export_pages(engine, document_id, claim)
     try:
-        make_pdf(temporary, _export_pages(engine, document_id, claim))
+        if export["format"] == "layout":
+            make_layout_pdf(temporary, source_pages, figures, note)
+        elif export["format"] == "bilingual":
+            make_bilingual_pdf(temporary, source_pages, figures)
+        else:
+            make_pdf(
+                temporary,
+                (
+                    (page.number, page.status, reflow_items(page, figures.read(page)))
+                    for page in source_pages
+                ),
+            )
 
         def publish(_: Connection) -> None:
             temporary.replace(artifact)
 
-        checkpoint(engine, claim, publish, status="COMPLETED", artifact_key=key)
+        checkpoint(
+            engine,
+            claim,
+            publish,
+            status="COMPLETED",
+            artifact_key=key,
+            notes_json=json.dumps(
+                [
+                    {"page_number": number, "code": code}
+                    for number, code in sorted(notes)
+                ]
+            ),
+        )
         committed = True
     finally:
         temporary.unlink(missing_ok=True)

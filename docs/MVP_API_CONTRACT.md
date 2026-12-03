@@ -2,6 +2,9 @@
 
 This contract covers the routes needed for [Phase 0 and the PDF MVP](MVP_REQUIREMENTS.md). FastAPI's generated OpenAPI document should describe the implemented HTTP schemas, with the SSE payload tested explicitly. Paths below are relative to `/api/v1`. All resource IDs are opaque strings. Timestamps use UTC ISO 8601. Source page numbers are one-based.
 
+See [the P3 API additions](TECHNICAL_TRANSLATION.md#http-resources) for glossary, translation memory, and segment edits.
+See [the P4 API additions](ADVANCED_PDF.md#complex-pages-and-exports) for extraction details and separate export formats. The existing export request without a format still selects reflow.
+
 ## HTTP resources
 
 | Method and path | Input | Success response |

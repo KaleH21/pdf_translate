@@ -2,6 +2,8 @@
 
 Use this specification for the Phase 2 browser experience. The [MVP requirements](MVP_REQUIREMENTS.md) define release scope, the [API contract](MVP_API_CONTRACT.md) defines server behavior, and the [acceptance scenarios](MVP_ACCEPTANCE.md#acceptance-scenarios) define release evidence.
 
+The [Phase 4 documentation](ADVANCED_PDF.md) covers the current format selector, page OCR warnings, and export layout notes.
+
 ## Screens and navigation
 
 | Surface | What users see | Primary action and result |

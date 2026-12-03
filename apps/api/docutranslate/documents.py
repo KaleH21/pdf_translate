@@ -7,7 +7,14 @@ from typing import BinaryIO
 
 from sqlalchemy import Engine, delete, select, update
 
-from docutranslate.contracts import Document, Export, Job, ModelStatus, Problem
+from docutranslate.contracts import (
+    Document,
+    Export,
+    ExportFormat,
+    Job,
+    ModelStatus,
+    Problem,
+)
 from docutranslate.pdf_input import parse_pdf
 from docutranslate.repository import (
     document_row,
@@ -22,6 +29,7 @@ from docutranslate.repository import (
 )
 from docutranslate.schema import EXPORT_ACTIVE, JOB_ACTIVE, documents, exports, jobs
 from docutranslate.settings import Settings
+from docutranslate.technical import ProfileChoice, create_profile
 from docutranslate.translation.local_model import MANIFEST
 
 logger = logging.getLogger(__name__)
@@ -83,7 +91,10 @@ def store_upload(
 
 
 def start_job(
-    engine: Engine, document_id: str, readiness: Callable[[], ModelStatus]
+    engine: Engine,
+    document_id: str,
+    readiness: Callable[[], ModelStatus],
+    choice: ProfileChoice | None = None,
 ) -> tuple[Job, bool]:
     with engine.connect() as connection:
         document = document_row(connection, document_id)
@@ -110,15 +121,22 @@ def start_job(
                 model_revision=MANIFEST["revision"],
             )
         )
+        create_profile(connection, job_id, choice or ProfileChoice())
         return snapshot(job_row(connection, job_id)), True
 
 
-def queue_export(engine: Engine, document_id: str) -> tuple[Export, bool]:
+def queue_export(
+    engine: Engine, document_id: str, format: ExportFormat = "reflow"
+) -> tuple[Export, bool]:
     with write(engine) as connection:
         document = document_row(connection, document_id)
         if document["job_status"] != "COMPLETED":
             raise Problem(409, "TRANSLATION_INCOMPLETE")
-        export_id = document["export_id"]
+        export_id = connection.scalar(
+            select(exports.c.id).where(
+                exports.c.job_id == document["job_id"], exports.c.format == format
+            )
+        )
         timestamp = now()
         if export_id:
             record = export_row(connection, export_id)
@@ -130,6 +148,7 @@ def queue_export(engine: Engine, document_id: str) -> tuple[Export, bool]:
                 .values(
                     status="QUEUED",
                     failure_code=None,
+                    notes_json="[]",
                     updated_at=timestamp,
                 )
             )
@@ -139,6 +158,7 @@ def queue_export(engine: Engine, document_id: str) -> tuple[Export, bool]:
                 exports.insert().values(
                     id=export_id,
                     job_id=document["job_id"],
+                    format=format,
                     status="QUEUED",
                     created_at=timestamp,
                     updated_at=timestamp,
@@ -154,10 +174,8 @@ def remove_document(engine: Engine, settings: Settings, document_id: str) -> Non
                 select(
                     documents.c.deleting_at,
                     jobs.c.status.label("job_status"),
-                    exports.c.id.label("export_id"),
-                    exports.c.status.label("export_status"),
                 )
-                .select_from(documents.outerjoin(jobs).outerjoin(exports))
+                .select_from(documents.outerjoin(jobs))
                 .where(documents.c.id == document_id)
             )
             .mappings()
@@ -165,9 +183,13 @@ def remove_document(engine: Engine, settings: Settings, document_id: str) -> Non
         )
         if record is None:
             return
-        if (
-            record["job_status"] in JOB_ACTIVE
-            or record["export_status"] in EXPORT_ACTIVE
+        records = connection.execute(
+            select(exports.c.id, exports.c.status)
+            .join(jobs)
+            .where(jobs.c.document_id == document_id)
+        ).all()
+        if record["job_status"] in JOB_ACTIVE or any(
+            row.status in EXPORT_ACTIVE for row in records
         ):
             raise Problem(409, "DOCUMENT_BUSY")
         if record["deleting_at"] is None:
@@ -178,7 +200,7 @@ def remove_document(engine: Engine, settings: Settings, document_id: str) -> Non
             )
 
     source_path(settings, document_id).unlink(missing_ok=True)
-    if export_id := record["export_id"]:
+    for export_id, _ in records:
         for directory in (settings.paths.exports, settings.paths.temporary):
             for artifact in directory.glob(f"{export_id}-*.pdf"):
                 artifact.unlink(missing_ok=True)

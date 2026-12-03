@@ -14,6 +14,9 @@ export function AppHeader() {
           <span className="brand-icon"><FileText size={19} aria-hidden /></span>
           DocuTranslate
         </Link>
+        <nav className="technical-nav" aria-label="Thiết lập dịch">
+          <Link href="/terminology">Thuật ngữ và bộ nhớ dịch</Link>
+        </nav>
       </div>
     </header>
   );

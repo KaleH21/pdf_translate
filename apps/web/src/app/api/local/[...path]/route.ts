@@ -5,6 +5,7 @@ const requestHeaders = ["content-type", "content-length", "range", "origin"];
 const responseHeaders = [
   "content-type", "content-disposition", "content-range", "accept-ranges", "content-length",
   "cache-control", "x-content-type-options", "content-security-policy", "x-accel-buffering",
+  "x-next-offset",
 ];
 
 function selectHeaders(source: Headers, names: string[]) {
@@ -43,7 +44,7 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Res
       method: request.method, headers, cache: "no-store", redirect: "manual",
       signal: request.signal,
     };
-    if (request.body && request.method === "POST") {
+    if (request.body && ["POST", "PUT", "PATCH"].includes(request.method)) {
       init.body = request.body;
       init.duplex = "half";
     }
@@ -58,4 +59,6 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Res
 
 export const GET = forward;
 export const POST = forward;
+export const PUT = forward;
+export const PATCH = forward;
 export const DELETE = forward;

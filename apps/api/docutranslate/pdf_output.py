@@ -1,9 +1,12 @@
 import re
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from io import BytesIO
 from itertools import groupby
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
@@ -20,6 +23,18 @@ FONTS = ("NotoSans", "NotoSansMono", "NotoSansMath")
 
 class ExportError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Figure:
+    data: bytes
+    width: int
+    height: int
+    bbox: tuple[float, float, float, float]
+    role: str
+
+    def reader(self) -> ImageReader:
+        return ImageReader(BytesIO(self.data))
 
 
 def font_runs(text: str, preferred: str) -> Iterator[tuple[str, str]]:
@@ -43,8 +58,14 @@ def line_width(text: str, preferred: str, size: int) -> float:
     )
 
 
-def wrap(text: str, font: str, size: int, *, verbatim: bool) -> Iterator[str]:
-    available = WIDTH - 2 * MARGIN
+def wrap(
+    text: str,
+    font: str,
+    size: int,
+    *,
+    verbatim: bool,
+    available: float = WIDTH - 2 * MARGIN,
+) -> Iterator[str]:
     for paragraph in text.expandtabs(4).split("\n"):
         if not verbatim:
             paragraph = re.sub(r"\s+", " ", paragraph).strip()
@@ -72,16 +93,27 @@ def wrap(text: str, font: str, size: int, *, verbatim: bool) -> Iterator[str]:
                 remaining = remaining[low:]
 
 
-def make_pdf(
-    output: Path,
-    source_pages: Iterable[tuple[int, str, Iterable[tuple[str, str]]]],
-) -> None:
+def register_fonts() -> None:
     for font in FONTS:
         if font not in pdfmetrics.getRegisteredFontNames():
             pdfmetrics.registerFont(
                 TTFont(font, str(FONT_ROOT / f"{font}-Regular.ttf"))
             )
 
+
+def draw_line(pdf: Canvas, text: str, font: str, size: int, x: float, y: float) -> None:
+    line = pdf.beginText(x, y)
+    for name, part in font_runs(text, font):
+        line.setFont(name, size)
+        line.textOut(part)
+    pdf.drawText(line)
+
+
+def make_pdf(
+    output: Path,
+    source_pages: Iterable[tuple[int, str, Iterable[tuple[str, str | Figure]]]],
+) -> None:
+    register_fonts()
     pdf = Canvas(str(output), pagesize=A4, pageCompression=1)
     pdf.setTitle("DocuTranslate - Bản dịch tiếng Việt")
     y = HEIGHT - MARGIN
@@ -103,11 +135,7 @@ def make_pdf(
         if y < MARGIN:
             finish_page()
             write_line(f"Trang gốc {current_source} (tiếp theo)", "NotoSans", 10)
-        line = pdf.beginText(MARGIN, y)
-        for name, part in font_runs(value, font):
-            line.setFont(name, size)
-            line.textOut(part)
-        pdf.drawText(line)
+        draw_line(pdf, value, font, size, MARGIN, y)
         y -= size + 5
 
     for number, status, content in source_pages:
@@ -119,6 +147,19 @@ def make_pdf(
         if status == "BLANK":
             write_line("Trang trắng", "NotoSans", 10)
         for kind, value in content:
+            if isinstance(value, Figure):
+                scale = min((WIDTH - 2 * MARGIN) / value.width, 330 / value.height, 1)
+                height = value.height * scale
+                if y - height < MARGIN:
+                    finish_page()
+                    write_line(
+                        f"Trang gốc {current_source} (tiếp theo)", "NotoSans", 10
+                    )
+                pdf.drawImage(
+                    value.reader(), MARGIN, y - height, value.width * scale, height
+                )
+                y -= height + 8
+                continue
             code = kind == "code"
             verbatim = code or kind == "formula"
             font = "NotoSansMono" if code else "NotoSans"

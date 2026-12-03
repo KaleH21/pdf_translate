@@ -66,7 +66,7 @@ Start the worker from `apps/api` with `uv run --locked --no-sync python -m docut
 | `DOCUTRANSLATE_BATCH_SIZE` | 8 | Translation segments per checkpoint. Maximum 16. Each segment uses a 256-token input budget. |
 | `DOCUTRANSLATE_CPU_THREADS` | 2 | Worker CPU inference threads. Maximum 8. |
 
-Setup applies migration `0002_pdf_mvp` and initializes the SQLite database and the managed source, export, and temporary directories. The worker uses an OS lock to prevent concurrent workers in the same data directory. An interrupted translation can be reclaimed after its three-minute lease expires. Publication uses temporary files and same-volume renames. Worker startup removes unpublished files older than an hour.
+Setup applies migration `0004_advanced_pdf` and initializes the SQLite database and the managed source, export, and temporary directories. The worker uses an OS lock to prevent concurrent workers in the same data directory. An interrupted translation can be reclaimed after its three-minute lease expires. Publication uses temporary files and same-volume renames. Worker startup removes unpublished files older than an hour. See [technical translation](TECHNICAL_TRANSLATION.md) for glossary management and [advanced PDF processing](ADVANCED_PDF.md) for OCR setup and PDF export formats.
 
 The parser child is terminated at its deadline or when sampled process memory exceeds 384 MiB. On Linux it also has a 512 MiB address-space limit. Each export is bounded to 1,500 PDF pages and 64 MiB. PDFs that contain scans, complex layouts, or unavailable glyphs may require manual review. See [the input and output scope](MVP_REQUIREMENTS.md#supported-documents-and-output).
 

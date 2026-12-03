@@ -10,11 +10,13 @@ import { useEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
 import {
   api, apiBase, cursorParam, errorLabel, failureLabel, isActive, stageLabel,
-  type DocumentSummary, type ExportRecord, type Job, type Listing, type Model,
+  type DocumentSummary, type ExportFormat, type ExportRecord, type Job, type Listing, type Model,
   type Page, type Segment,
 } from "./api";
 import { StatusBadge } from "./controls";
 import { PdfViewer } from "./pdf-viewer";
+import { DomainOptions, domains, glossaryKey, qualityLabels, SegmentEditor,
+  type Domain, type Glossary, type Profile } from "./technical";
 
 function useJob(jobId: string | null | undefined) {
   const client = useQueryClient();
@@ -70,7 +72,9 @@ function JobProgress({ job, connection }: { job: Job; connection: string }) {
   );
 }
 
-function TranslatedPage({ id, number, job }: { id: string; number: number; job?: Job }) {
+function TranslatedPage({ id, number, job, busy }: {
+  id: string; number: number; job?: Job; busy: boolean;
+}) {
   const client = useQueryClient();
   const ready = !!job && number <= job.processed_pages;
   const revision = job?.revision;
@@ -119,6 +123,21 @@ function TranslatedPage({ id, number, job }: { id: string; number: number; job?:
       {page.data?.status === "UNSUPPORTED" && (
         <p className="notice">Trang chưa được hỗ trợ đầy đủ.</p>
       )}
+      {page.data && (
+        <>
+          {(page.data.method === "OCR" || page.data.method === "MIXED") &&
+            <p className="muted">Văn bản từ OCR{page.data.confidence === null ? ""
+              : ` · Điểm tin cậy trung bình ${page.data.confidence}/100`}</p>}
+          {(page.data.columns === 2 || page.data.tables > 0) &&
+            <p className="muted">{[
+              page.data.columns === 2 ? "2 cột" : "",
+              page.data.tables ? `${page.data.tables} bảng` : "",
+            ].filter(Boolean).join(" · ")}</p>}
+          {page.data.warnings.map((warning) => (
+            <p className="notice" key={warning}>{processingNotes[warning] ?? "Cần đối chiếu với PDF gốc."}</p>
+          ))}
+        </>
+      )}
       {page.data?.status === "TEXT" && !error && !lines.isLoading && !visible.length && (
         <p className="pane-message">
           {job?.status === "FAILED" ? "Chưa có đoạn dịch được lưu trên trang này."
@@ -134,6 +153,14 @@ function TranslatedPage({ id, number, job }: { id: string; number: number; job?:
             )}
             {segment.kind === "code" || segment.kind === "formula" ? <pre>{content}</pre>
               : segment.kind === "heading" ? <h3>{content}</h3> : <p>{content}</p>}
+            {segment.issues.filter((code) => code !== segment.failure?.code).map((code) => (
+              <p key={code} className="error-text">{qualityLabels[code] ?? code}</p>
+            ))}
+            {segment.origin === "MEMORY" && <p className="muted">Từ bộ nhớ dịch đã xác minh</p>}
+            {segment.origin === "HUMAN" && <p className="muted">Đã chỉnh sửa</p>}
+            {job && !isActive(job.status) && (segment.status === "TRANSLATED" || segment.status === "FAILED") && (
+              <SegmentEditor documentId={id} jobId={job.id} segment={segment} disabled={busy} />
+            )}
           </article>
         );
       })}
@@ -146,15 +173,49 @@ function TranslatedPage({ id, number, job }: { id: string; number: number; job?:
 }
 
 const exportLabels = { QUEUED: "Đang chờ xuất PDF", RUNNING: "Đang tạo PDF" };
+const formats: Record<ExportFormat, string> = {
+  reflow: "PDF tiếng Việt", layout: "PDF gần bố cục gốc", bilingual: "PDF song ngữ Anh–Việt",
+};
+const processingNotes: Record<string, string> = {
+  OCR_DISABLED: "OCR đang tắt trong cấu hình.",
+  OCR_UNAVAILABLE: "Cần cài Tesseract và dữ liệu ngôn ngữ để đọc trang scan.",
+  OCR_TIMEOUT: "OCR đã vượt quá thời gian cho phép.",
+  OCR_FAILED: "Không thể xử lý OCR. Hãy kiểm tra Tesseract và dữ liệu ngôn ngữ.",
+  OCR_GEOMETRY: "Không thể xác định chính xác vùng cần OCR trên trang.",
+  OCR_NO_TEXT: "OCR không nhận diện được văn bản.",
+  OCR_LOW_CONFIDENCE: "Kết quả OCR có độ tin cậy thấp. Hãy đối chiếu với PDF gốc.",
+  OCR_REGION_LIMIT: "Trang có nhiều vùng ảnh hơn giới hạn OCR.",
+  TABLE_UNSTRUCTURED: "Một số bảng được đọc dưới dạng văn bản theo thứ tự trang.",
+  GLYPH_EXTRACTION_LOSS: "Có ký tự cần đối chiếu với bản gốc.",
+  FIGURE_LIMIT: "Trang có nhiều hình hơn giới hạn xử lý.",
+  LAYOUT_OVERFLOW: "Văn bản vượt khung nguồn. Trang đã được dàn lại.",
+  LAYOUT_OVERLAP: "Các vùng bố cục chồng lấn. Trang đã được dàn lại.",
+  LAYOUT_FALLBACK: "Không thể tái tạo bố cục. Trang đã được dàn lại.",
+  IMAGE_GEOMETRY: "Không thể xác định vùng hình ảnh khi xuất.",
+  IMAGE_RENDER_FAILED: "Không thể đưa một số hình gốc vào PDF.",
+  IMAGE_LIMIT: "PDF đã chạm giới hạn dung lượng dành cho hình ảnh.",
+};
 
 function ExportButton({ record, error, disabled, pending, onRequest }: {
   record?: ExportRecord; error: unknown; disabled: boolean; pending: boolean; onRequest: () => void;
 }) {
   if (record?.status === "COMPLETED") {
     return (
-      <a className="button primary" href={`${apiBase}/exports/${record.id}/download`}>
-        <Download size={17} /> Tải PDF xuống
-      </a>
+      <div className="export-control">
+        <a className="button primary" href={`${apiBase}/exports/${record.id}/download`}>
+          <Download size={17} /> Tải PDF xuống
+        </a>
+        {record.notes.length > 0 && (
+          <details className="export-notes">
+            <summary>Lưu ý khi xuất PDF ({record.notes.length})</summary>
+            <ul>{record.notes.map((note) => (
+              <li key={`${note.page_number}-${note.code}`}>
+                Trang {note.page_number} · {processingNotes[note.code]}
+              </li>
+            ))}</ul>
+          </details>
+        )}
+      </div>
     );
   }
   const running = record?.status === "QUEUED" || record?.status === "RUNNING";
@@ -225,30 +286,42 @@ export function Workspace({ id }: { id: string }) {
   const [review] = useState(() => createStore(() => ({ page: 1, pane: "source" })));
   const number = useStore(review, (state) => state.page);
   const pane = useStore(review, (state) => state.pane);
+  const [domain, setDomain] = useState<Domain | "">("");
+  const [glossaryId, setGlossaryId] = useState("");
+  const [format, setFormat] = useState<ExportFormat>("reflow");
   const document = useQuery({
     queryKey: ["document", id],
     queryFn: ({ signal }) => api<DocumentSummary>(`/documents/${id}`, { signal }),
   });
   const doc = document.data;
   const job = useJob(doc?.job_id);
+  const glossaries = useQuery({
+    queryKey: glossaryKey, queryFn: ({ signal }) => api<Glossary[]>("/glossaries", { signal }),
+    enabled: !!doc && !doc.job_id,
+  });
+  const profile = useQuery({
+    queryKey: ["profile", id, job.data?.status],
+    queryFn: ({ signal }) => api<Profile>(`/documents/${id}/profile`, { signal }),
+    enabled: !!doc?.job_id,
+  });
   const model = useQuery({
     queryKey: ["model"],
     queryFn: ({ signal }) => api<Model>("/models/status", { signal }),
     enabled: !!doc && !doc.job_id,
   });
   const exportQuery = useQuery({
-    queryKey: ["export", doc?.export_id],
-    queryFn: ({ signal }) => api<ExportRecord>(`/exports/${doc?.export_id}`, { signal }),
-    enabled: !!doc?.export_id,
+    queryKey: ["export", id],
+    queryFn: ({ signal }) => api<ExportRecord[]>(`/documents/${id}/exports`, { signal }),
+    enabled: !!doc?.job_id,
     refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return !status || status === "QUEUED" || status === "RUNNING" ? 800 : false;
+      return query.state.data?.some((item) => item.status === "QUEUED" || item.status === "RUNNING")
+        ? 800 : false;
     },
   });
   const start = useMutation({
     mutationFn: () => api<Job>("/jobs", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ document_id: id }),
+      body: JSON.stringify({ document_id: id, domain: domain || null, glossary_id: glossaryId || null }),
     }),
     onSuccess: (snapshot) => {
       client.setQueryData(["job", snapshot.id], snapshot);
@@ -258,16 +331,18 @@ export function Workspace({ id }: { id: string }) {
     },
   });
   const requestExport = useMutation({
-    mutationFn: () => api<ExportRecord>(`/documents/${id}/exports`, { method: "POST" }),
+    mutationFn: () => api<ExportRecord>(`/documents/${id}/exports?format=${format}`, { method: "POST" }),
     onSuccess: (record) => {
-      client.setQueryData(["export", record.id], record);
-      client.setQueryData<DocumentSummary>(["document", id], (previous) =>
-        previous && { ...previous, export_id: record.id });
+      client.setQueryData<ExportRecord[]>(["export", id], (previous) =>
+        [...(previous ?? []).filter((item) => item.id !== record.id), record]);
+      void client.invalidateQueries({ queryKey: ["export", id] });
     },
   });
-  const record = exportQuery.data;
+  const record = exportQuery.data?.find((item) => item.format === format);
   const jobStatus = job.data?.status ?? doc?.job_status;
-  const busy = isActive(jobStatus) || record?.status === "QUEUED" || record?.status === "RUNNING";
+  const busy = isActive(jobStatus) || !!exportQuery.data?.some(
+    (item) => item.status === "QUEUED" || item.status === "RUNNING",
+  );
   const issue = job.data?.failure;
 
   return (
@@ -288,6 +363,13 @@ export function Workspace({ id }: { id: string }) {
               <p className="muted">Tiếng Anh → Tiếng Việt</p>
             </div>
             <div className="header-actions">
+              {jobStatus === "COMPLETED" && (
+                <label className="profile-select">Định dạng xuất <select value={format}
+                  disabled={requestExport.isPending}
+                  onChange={(event) => { setFormat(event.target.value as ExportFormat); requestExport.reset(); }}>
+                  {Object.entries(formats).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select></label>
+              )}
               <ExportButton record={record} error={requestExport.error || exportQuery.error}
                 disabled={jobStatus !== "COMPLETED"} pending={requestExport.isPending}
                 onRequest={() => requestExport.mutate()} />
@@ -309,6 +391,17 @@ export function Workspace({ id }: { id: string }) {
                 {start.error && <p role="alert" className="error-text">{errorLabel(start.error)}</p>}
               </div>
               <div className="header-actions">
+                <label className="profile-select">Chuyên ngành <select value={domain}
+                  onChange={(event) => setDomain(event.target.value as Domain | "")}>
+                  <option value="">Tự nhận diện</option><DomainOptions />
+                </select></label>
+                <label className="profile-select">Glossary <select value={glossaryId}
+                  onChange={(event) => setGlossaryId(event.target.value)}>
+                  <option value="">Glossary mặc định</option>
+                  {glossaries.data?.map((entry) => <option key={entry.id} value={entry.id}>
+                    {entry.name} ({domains[entry.domain]})
+                  </option>)}
+                </select></label>
                 {model.data?.status !== "READY" &&
                   <button className="button" onClick={() => void model.refetch()}
                     disabled={model.isFetching}>Kiểm tra lại</button>}
@@ -323,6 +416,8 @@ export function Workspace({ id }: { id: string }) {
             <section className="panel status-panel" aria-label="Tiến độ dịch">
               {job.data ? <JobProgress job={job.data} connection={job.connection} />
                 : <p role="status">{job.error ? errorLabel(job.error) : "Đang tải tiến độ…"}</p>}
+              {profile.data?.domain && <p className="muted">{domains[profile.data.domain]}
+                {profile.data.glossary_version > 0 && ` · Glossary v${profile.data.glossary_version}`}</p>}
               {issue && (
                 <p className="error-text" role="alert">
                   {issue.page_number ? `Trang gốc ${issue.page_number} · ` : ""}{failureLabel(issue)}
@@ -355,7 +450,7 @@ export function Workspace({ id }: { id: string }) {
               </Tabs.Content>
               <Tabs.Content forceMount value="translation" className="panel preview-card">
                 <h2>Bản dịch tiếng Việt</h2>
-                <TranslatedPage id={id} number={number} job={job.data} />
+                <TranslatedPage id={id} number={number} job={job.data} busy={busy} />
               </Tabs.Content>
             </div>
           </Tabs.Root>

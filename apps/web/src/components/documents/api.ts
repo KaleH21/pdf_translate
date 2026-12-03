@@ -36,7 +36,11 @@ export type Model = {
   reason: string | null;
 };
 
-export type Page = { id: string; page_number: number; status: "TEXT" | "BLANK" | "UNSUPPORTED" };
+export type Page = {
+  id: string; page_number: number; status: "TEXT" | "BLANK" | "UNSUPPORTED";
+  method: "NATIVE" | "OCR" | "MIXED" | "BLANK" | "UNSUPPORTED" | null;
+  confidence: number | null; warnings: string[]; columns: number | null; tables: number;
+};
 export type Segment = {
   id: string;
   kind: string;
@@ -44,12 +48,18 @@ export type Segment = {
   source_text: string;
   translated_text: string | null;
   failure: Failure | null;
+  revision: number;
+  origin: "MODEL" | "MEMORY" | "HUMAN" | null;
+  issues: string[];
 };
 
+export type ExportFormat = "reflow" | "layout" | "bilingual";
 export type ExportRecord = {
   id: string;
   status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
   failure: Failure | null;
+  format: ExportFormat;
+  notes: { page_number: number; code: string }[];
 };
 export type Listing<T> = { items: T[]; next_cursor: string | null };
 
@@ -105,6 +115,11 @@ const messages: Record<string, string> = {
   TRANSLATION_FAILED: "Mô hình không thể dịch đoạn văn này.",
   PROTECTED_CONTENT_MISMATCH: "Nội dung kỹ thuật thay đổi trong lúc dịch.",
   EXPORT_FAILED: "Không thể tạo PDF. Kiểm tra dung lượng lưu trữ rồi thử lại.",
+  EXPORT_STALE: "Bản dịch đã thay đổi. Hãy tạo lại PDF.",
+  INVALID_TRANSFER: "Kiểm tra định dạng, các cột và số bản ghi trong tệp.",
+  EDIT_CONFLICT: "Đoạn này vừa được sửa. Hãy đóng hộp thoại và tải lại trang.",
+  SEGMENT_NOT_EDITABLE: "Đoạn này chưa có bản dịch có thể sửa.",
+  REQUEST_TOO_LARGE: "Yêu cầu vượt quá giới hạn kích thước.",
 };
 
 export function errorLabel(error: unknown) {

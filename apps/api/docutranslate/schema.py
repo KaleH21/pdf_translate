@@ -107,8 +107,9 @@ exports = Table(
         "job_id",
         ForeignKey("translation_jobs.id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
     ),
+    Column("format", String, nullable=False, server_default="reflow"),
+    Column("notes_json", Text, nullable=False, server_default="[]"),
     Column("status", String, nullable=False),
     Column("created_at", String, nullable=False),
     Column("updated_at", String, nullable=False),
@@ -116,7 +117,14 @@ exports = Table(
     Column("claim_token", String),
     Column("lease_until", Float),
     Column("artifact_key", String, unique=True),
-    CheckConstraint("status IN ('QUEUED','RUNNING','COMPLETED','FAILED')"),
+    UniqueConstraint("job_id", "format", name="uq_export_files_job_format"),
+    CheckConstraint(
+        "status IN ('QUEUED','RUNNING','COMPLETED','FAILED')",
+        name="ck_export_files_status",
+    ),
+    CheckConstraint(
+        "format IN ('reflow','layout','bilingual')", name="ck_export_files_format"
+    ),
 )
 Index("ix_documents_created", documents.c.created_at, documents.c.id)
 Index("ix_jobs_claim", jobs.c.status, jobs.c.lease_until, jobs.c.created_at)

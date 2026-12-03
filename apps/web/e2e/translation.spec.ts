@@ -131,3 +131,65 @@ test("keeps committed output visible and locates a failed protected segment", as
   await page.getByRole("alertdialog").getByRole("button", { name: "Xóa tài liệu" }).click();
   await expect(page.getByRole("heading", { name: "Tài liệu" })).toBeVisible();
 });
+
+test("applies a glossary and reuses a verified correction in the same context", async ({ page }) => {
+  test.setTimeout(70_000);
+  await page.goto("/terminology");
+  await page.getByLabel("Tên glossary", { exact: true }).fill("Lab terminology");
+  await page.getByRole("combobox", { name: "Chuyên ngành", exact: true }).selectOption("engineering");
+  await page.getByRole("button", { name: "Thêm thuật ngữ" }).click();
+  await page.getByLabel("Tiếng Anh", { exact: true }).fill("supply voltage");
+  await page.getByLabel("Tiếng Việt", { exact: true }).fill("điện áp nguồn");
+  await page.getByRole("combobox", { name: "Cách hiển thị" }).selectOption("bilingual");
+  await page.getByRole("button", { name: "Lưu glossary" }).click();
+  await expect(page.getByText("Lab terminology", { exact: true })).toBeVisible();
+
+  async function startWithGlossary(name: string) {
+    await page.goto("/");
+    await selectPdf(page, nativePdf(), name);
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.getByRole("combobox", { name: "Chuyên ngành", exact: true }).selectOption("engineering");
+    await page.getByRole("combobox", { name: "Glossary", exact: true })
+      .selectOption({ label: "Lab terminology (Kỹ thuật)" });
+    await page.getByRole("button", { name: "Bắt đầu dịch" }).click();
+    await expect(page.getByText("Dịch hoàn tất", { exact: true })).toBeVisible({ timeout: 30_000 });
+  }
+
+  await startWithGlossary("p3-first.pdf");
+  await expect(page.getByText("điện áp nguồn (supply voltage)", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Sửa đoạn" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Sửa bản dịch" });
+  const corrected = "Điện áp nguồn (supply voltage) là 3.50 V [12].";
+  await dialog.getByLabel("Bản dịch", { exact: true }).fill(corrected);
+  await dialog.getByRole("button", { name: "Lưu bản dịch" }).click();
+  await expect(page.getByText(corrected, { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(corrected, { exact: true })).toBeVisible();
+  await startWithGlossary("p3-repeat.pdf");
+  await expect(page.getByText(corrected, { exact: true })).toBeVisible();
+  await expect(page.getByText("Từ bộ nhớ dịch đã xác minh")).toBeVisible();
+});
+
+test("generates independent bilingual and original-layout PDF exports", async ({ page }) => {
+  test.setTimeout(65_000);
+  await page.goto("/");
+  await selectPdf(page, nativePdf(), "advanced.pdf");
+  await expect(page.getByRole("heading", { name: "advanced.pdf" })).toBeVisible();
+  await page.getByRole("button", { name: "Bắt đầu dịch" }).click();
+  await expect(page.getByText("Dịch hoàn tất", { exact: true })).toBeVisible({ timeout: 30_000 });
+  const format = page.getByRole("combobox", { name: "Định dạng xuất" });
+  for (const [mode, filename] of [["bilingual", "advanced-en-vi.pdf"], ["layout", "advanced-vi-layout.pdf"]]) {
+    await format.selectOption(mode);
+    await page.getByRole("button", { name: "Xuất PDF", exact: true }).click();
+    const link = page.getByRole("link", { name: "Tải PDF xuống" });
+    await expect(link).toBeVisible({ timeout: 20_000 });
+    const download = page.waitForEvent("download");
+    await link.click();
+    expect((await download).suggestedFilename()).toBe(filename);
+  }
+  await page.reload();
+  await format.selectOption("bilingual");
+  await expect(page.getByRole("link", { name: "Tải PDF xuống" })).toBeVisible();
+  await format.selectOption("reflow");
+  await expect(page.getByRole("button", { name: "Xuất PDF", exact: true })).toBeVisible();
+});

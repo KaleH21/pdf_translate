@@ -14,6 +14,7 @@ from docutranslate.database import create_sqlite_engine
 from docutranslate.http_limits import BODY_EXCEEDED, RequestLimits
 from docutranslate.routes import create_router
 from docutranslate.settings import Settings
+from docutranslate.technical_routes import create_technical_router
 from docutranslate.translation.local_model import model_status
 
 
@@ -39,6 +40,7 @@ def create_app(
     app.add_middleware(RequestLimits, settings=settings)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.include_router(router)
+    app.include_router(create_technical_router(engine, settings))
     app.include_router(
         create_router(engine, settings, readiness or (lambda: model_status(settings)))
     )
@@ -57,6 +59,8 @@ def create_app(
     async def http_handler(request: Request, error: HTTPException) -> JSONResponse:
         if error.detail == BODY_EXCEEDED:
             problem = Problem(413, "UPLOAD_TOO_LARGE", max_bytes=settings.upload_bytes)
+        elif error.status_code == 413:
+            problem = Problem(413, "REQUEST_TOO_LARGE")
         else:
             code = "NOT_FOUND" if error.status_code == 404 else "INVALID_REQUEST"
             problem = Problem(error.status_code, code)
